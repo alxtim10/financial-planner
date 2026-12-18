@@ -76,6 +76,32 @@ function normalizeGoals(
 }
 
 /**
+ * GET /api/recommendation — kembalikan RiskAssessment terbaru milik pengguna
+ * agar survei risiko dapat di-prefill otomatis saat merencanakan ulang.
+ */
+export async function GET() {
+  const userId = await getCurrentUserId();
+  if (!userId) {
+    return NextResponse.json({ error: "Silakan login terlebih dahulu." }, { status: 401 });
+  }
+
+  try {
+    const latest = await prisma.riskAssessment.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { answers: true, score: true, profile: true },
+    });
+    return NextResponse.json({ latestRiskAssessment: latest }, { status: 200 });
+  } catch (err) {
+    console.error("[recommendation] gagal memuat asesmen risiko:", err);
+    return NextResponse.json(
+      { error: "Maaf, gagal memuat riwayat profil risiko." },
+      { status: 500 },
+    );
+  }
+}
+
+/**
  * POST /api/recommendation — gabungkan mesin investasi lalu simpan hasil.
  *
  * Alur:

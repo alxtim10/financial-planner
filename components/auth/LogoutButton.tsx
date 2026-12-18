@@ -31,10 +31,14 @@ export default function LogoutButton({ className }: { className?: string }) {
       disabled={loading}
       className={
         className ??
-        "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-surface-hover disabled:cursor-not-allowed disabled:text-muted"
+        "inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--gallery-white)] px-3.5 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--studio-mist)] disabled:cursor-not-allowed disabled:text-[var(--slate)]"
       }
     >
-      {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+      {loading ? (
+        <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+      ) : (
+        <LogOut aria-hidden="true" className="h-3.5 w-3.5" />
+      )}
       Keluar
     </button>
   );

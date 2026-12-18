@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Loader2, AlertCircle, Check } from "lucide-react";
 import GoalSelector, { type SelectedGoal } from "@/components/goal/GoalSelector";
 import RiskSurvey, { type RiskSurveyResult } from "./RiskSurvey";
@@ -43,6 +43,35 @@ export default function InvestmentWizard() {
   // Sisa kas bulanan (pemasukan − pengeluaran) dari profil, untuk peringatan
   // keterjangkauan setoran. null = belum/ tidak diketahui (tak tampilkan).
   const [monthlySurplus, setMonthlySurplus] = useState<number | null>(null);
+  const [currentSavings, setCurrentSavings] = useState<number>(0);
+  const [savedRisk, setSavedRisk] = useState<{
+    answers: number[];
+    profile: string;
+  } | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch("/api/recommendation", { method: "GET" });
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        const latest = data?.latestRiskAssessment;
+        if (
+          latest &&
+          Array.isArray(latest.answers) &&
+          typeof latest.profile === "string"
+        ) {
+          setSavedRisk({ answers: latest.answers, profile: latest.profile });
+        }
+      } catch {
+        /* abaikan bila gagal memuat riwayat risiko */
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   /** Langkah 1 selesai: simpan tujuan terpilih, lanjut ke survei. */
   function handleGoalsSelected(goals: SelectedGoal[]) {
@@ -89,6 +118,7 @@ export default function InvestmentWizard() {
         }
       }
       setMonthlySurplus(surplus);
+      setCurrentSavings(currentSavings);
 
       const res = await fetch("/api/recommendation", {
         method: "POST",
@@ -190,7 +220,12 @@ export default function InvestmentWizard() {
       )}
 
       {step === 2 && (
-        <RiskSurvey onComplete={handleSurveyComplete} onBack={() => setStep(1)} />
+        <RiskSurvey
+          onComplete={handleSurveyComplete}
+          onBack={() => setStep(1)}
+          initialAnswers={savedRisk?.answers}
+          savedProfileLabel={savedRisk?.profile}
+        />
       )}
 
       {step === 3 && (
@@ -229,6 +264,7 @@ export default function InvestmentWizard() {
             <RecommendationCard
               recommendation={recommendation}
               monthlySurplus={monthlySurplus}
+              currentSavings={currentSavings}
               onRestart={handleRestart}
             />
           )}

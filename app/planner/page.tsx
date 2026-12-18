@@ -1,7 +1,9 @@
-import { PieChart } from "lucide-react";
 import ProfileGate from "@/components/profile/ProfileGate";
 import PlannerWizard from "@/components/planner/PlannerWizard";
-import PageBackNav from "@/components/PageBackNav";
+import WorkspaceShell from "@/components/ui/WorkspaceShell";
+import { getCurrentUserId, isAdmin } from "@/lib/auth/session";
+import { isPro } from "@/lib/billing/plan";
+import { prisma } from "@/lib/db";
 
 // Dilindungi Profile_Gate yang melakukan query DB (Prisma) saat request.
 // Paksa render dinamis agar `next build` tidak melakukan query DB saat
@@ -20,34 +22,28 @@ export const metadata = {
  * `/profile`. Logika alur (Preset → Anggaran → Hasil) berada di komponen client
  * `PlannerWizard`.
  */
-export default function PlannerPage() {
+export default async function PlannerPage() {
+  const userId = await getCurrentUserId();
+  const user = userId
+    ? await prisma.user.findUnique({ where: { id: userId } })
+    : null;
+  const pro = isPro(user?.plan);
+  const admin = isAdmin(user?.username);
+
   return (
     <ProfileGate>
-      <div className="min-h-dvh bg-background">
-        <div className="mx-auto w-full max-w-xl px-4 py-10 sm:py-14">
-          <PageBackNav />
-
-          <div className="mb-6 flex flex-col gap-3">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-[var(--accent)]">
-              <PieChart className="h-3.5 w-3.5" />
-              Perencanaan anggaran
-            </span>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              Rencanakan Anggaran Anda
-            </h1>
-            <p className="text-[0.9375rem] leading-relaxed text-muted">
-              Pilih metode penganggaran preset, gunakan atau timpa jumlah dasar dari
-              profil Anda, lalu lihat rincian alokasi tiap pos beserta target tabungan.
-            </p>
-          </div>
-
+      <WorkspaceShell
+        activePath="/planner"
+        width="standard"
+        pro={pro}
+        admin={admin}
+        title="Perencanaan Anggaran"
+        description="Pilih metode penganggaran preset, gunakan atau timpa jumlah dasar dari profil Anda, lalu lihat rincian alokasi tiap pos beserta target tabungan."
+      >
+        <div className="rounded-[28px] bg-[var(--gallery-white)] p-5 sm:p-7">
           <PlannerWizard />
-
-          <p className="mt-4 text-center text-xs text-muted">
-            Simulasi edukatif, bukan nasihat keuangan tersertifikasi.
-          </p>
         </div>
-      </div>
+      </WorkspaceShell>
     </ProfileGate>
   );
 }

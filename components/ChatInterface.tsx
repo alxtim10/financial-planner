@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { ArrowUp, Sparkles, Wallet, PiggyBank, TrendingDown, ShieldCheck, Target, AlertCircle } from "lucide-react";
 import MessageBubble from "@/components/MessageBubble";
 import type { Message } from "@/types/chat";
@@ -205,8 +206,15 @@ export default function ChatInterface({
     if (sentInitialRef.current === prompt) return;
     if (isGenerating) return;
     sentInitialRef.current = prompt;
-    handleSend(prompt);
-    onInitialPromptConsumed?.();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void handleSend(prompt);
+      onInitialPromptConsumed?.();
+    });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPrompt]);
 
@@ -217,9 +225,13 @@ export default function ChatInterface({
       {/* Header */}
       <header className="sticky top-0 z-10 border-b border-border/60 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-3xl items-center gap-2.5 px-4 py-3.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]">
-            <Sparkles className="h-4 w-4 text-white" />
-          </div>
+          <Image
+            src="/logo-mark.png"
+            alt=""
+            width={28}
+            height={28}
+            className="h-7 w-7 shrink-0 object-contain"
+          />
           <h1 className="text-[0.95rem] font-medium tracking-tight text-foreground">
             Tabungin
           </h1>

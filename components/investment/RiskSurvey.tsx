@@ -19,6 +19,10 @@ interface RiskSurveyProps {
   onComplete: (result: RiskSurveyResult) => void;
   /** Kembali ke langkah sebelumnya (Goal). */
   onBack?: () => void;
+  /** Jawaban survei terakhir dari DB untuk prefill otomatis. */
+  initialAnswers?: number[] | null;
+  /** Nama profil risiko terakhir (mis. "Moderat") untuk konteks banner. */
+  savedProfileLabel?: string | null;
 }
 
 /** Deskripsi singkat tiap kategori instrumen untuk pertanyaan opsional. */
@@ -103,10 +107,20 @@ const QUESTIONS: Question[] = [
  * menyerahkannya ke parent. Tidak melakukan skoring di sini — skoring dilakukan
  * server (POST /api/recommendation) sesuai kontrak deterministik.
  */
-export default function RiskSurvey({ onComplete, onBack }: RiskSurveyProps) {
+export default function RiskSurvey({
+  onComplete,
+  onBack,
+  initialAnswers,
+  savedProfileLabel,
+}: RiskSurveyProps) {
+  const hasValidPrefill =
+    Array.isArray(initialAnswers) &&
+    initialAnswers.length === QUESTIONS.length &&
+    initialAnswers.every((n) => Number.isInteger(n) && n >= 1 && n <= 3);
+
   // null = belum dijawab; angka = bobot terpilih.
-  const [answers, setAnswers] = useState<(number | null)[]>(
-    () => QUESTIONS.map(() => null),
+  const [answers, setAnswers] = useState<(number | null)[]>(() =>
+    hasValidPrefill ? [...initialAnswers] : QUESTIONS.map(() => null),
   );
   // Pertanyaan opsional: kategori instrumen yang diminati (boleh kosong).
   const [selectedInstruments, setSelectedInstruments] = useState<InstrumentCategory[]>(
@@ -165,6 +179,14 @@ export default function RiskSurvey({ onComplete, onBack }: RiskSurveyProps) {
           style={{ width: `${(answeredCount / QUESTIONS.length) * 100}%` }}
         />
       </div>
+
+      {hasValidPrefill && (
+        <div className="rounded-xl border border-[var(--info-border)] bg-[var(--accent-soft)] px-3.5 py-2.5 text-xs text-[var(--info-fg)]">
+          Jawaban survei terakhir dimuat otomatis
+          {savedProfileLabel ? ` (profil sebelumnya: ${savedProfileLabel})` : ""}.
+          Anda dapat langsung melanjutkan atau mengubah jawaban.
+        </div>
+      )}
 
       <fieldset className="flex flex-col gap-6">
         {QUESTIONS.map((q, qIndex) => (

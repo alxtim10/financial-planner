@@ -2,32 +2,33 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Lock, LogIn, User } from "lucide-react";
+import { Loader2, Lock, LogIn, Sparkles, User } from "lucide-react";
 
 /**
- * LoginForm — form login username + password (demo).
- * POST /api/auth/login; sukses → redirect ke dashboard. Error → tampilkan pesan.
+ * LoginForm — form login username + password (verifikasi scrypt) disertai
+ * tombol eksplisit "Masuk dengan Akun Demo" agar tidak ada silent auth bypass.
  */
 export default function LoginForm() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [submittingMode, setSubmittingMode] = useState<"credentials" | "demo" | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  const submitting = submittingMode !== null;
+
+  async function submitLogin(payload: { username: string; password: string } | { mode: "demo" }) {
     if (submitting) return;
     setError(null);
+    setSubmittingMode("mode" in payload ? "demo" : "credentials");
 
-    // Mode bypass (demo): tidak ada validasi — input apa pun (termasuk kosong)
-    // diteruskan. Server menerima semuanya dan auto-provision bila perlu.
-    setSubmitting(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify(payload),
       });
 
       if (res.ok) {
@@ -47,24 +48,27 @@ export default function LoginForm() {
     } catch {
       setError("Gagal terhubung ke server. Periksa koneksi Anda.");
     } finally {
-      setSubmitting(false);
+      setSubmittingMode(null);
     }
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    submitLogin({ username: username.trim(), password });
   }
 
   return (
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_20px_rgba(0,0,0,0.04)] sm:p-6"
+      className="flex flex-col gap-5 rounded-[28px] bg-[var(--gallery-white)] p-6 shadow-none sm:p-8"
     >
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="username" className="text-sm font-medium text-foreground">
+        <label htmlFor="username" className="text-sm font-medium text-[var(--ink)]">
           Username
         </label>
-        <div className="flex items-center gap-2.5 rounded-xl border border-border bg-background px-3 py-2.5 transition-shadow focus-within:border-[var(--accent)]/50 focus-within:shadow-[0_2px_16px_rgba(0,180,216,0.12)]">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-            <User className="h-4 w-4" />
-          </span>
+        <div className="flex min-h-[44px] items-center gap-2.5 rounded-[16px] border border-[var(--field-border)] bg-[var(--gallery-white)] px-3.5 transition-colors focus-within:border-[var(--focus-ring)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)]/20">
+          <User aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--slate)]" />
           <input
             id="username"
             name="username"
@@ -76,19 +80,17 @@ export default function LoginForm() {
               if (error) setError(null);
             }}
             placeholder="demo"
-            className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-foreground placeholder:text-muted focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-[var(--ink)] placeholder:text-[var(--slate)] focus:outline-none focus-visible:outline-none"
           />
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="password" className="text-sm font-medium text-foreground">
+        <label htmlFor="password" className="text-sm font-medium text-[var(--ink)]">
           Password
         </label>
-        <div className="flex items-center gap-2.5 rounded-xl border border-border bg-background px-3 py-2.5 transition-shadow focus-within:border-[var(--accent)]/50 focus-within:shadow-[0_2px_16px_rgba(0,180,216,0.12)]">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-            <Lock className="h-4 w-4" />
-          </span>
+        <div className="flex min-h-[44px] items-center gap-2.5 rounded-[16px] border border-[var(--field-border)] bg-[var(--gallery-white)] px-3.5 transition-colors focus-within:border-[var(--focus-ring)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)]/20">
+          <Lock aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--slate)]" />
           <input
             id="password"
             name="password"
@@ -100,37 +102,55 @@ export default function LoginForm() {
               if (error) setError(null);
             }}
             placeholder="••••••••"
-            className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-foreground placeholder:text-muted focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-[var(--ink)] placeholder:text-[var(--slate)] focus:outline-none focus-visible:outline-none"
           />
         </div>
       </div>
 
       {error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-600"
-        >
+        <p role="alert" className="ui-status-danger">
           {error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-[0.9375rem] font-medium text-white transition-all duration-200 hover:brightness-110 disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
-      >
-        {submitting ? (
-          <>
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Masuk...
-          </>
-        ) : (
-          <>
-            <LogIn className="h-4 w-4" />
-            Masuk
-          </>
-        )}
-      </button>
+      <div className="flex flex-col gap-2.5">
+        <button
+          type="submit"
+          disabled={submitting}
+          className="ui-primary-action w-full"
+        >
+          {submittingMode === "credentials" ? (
+            <>
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              Masuk...
+            </>
+          ) : (
+            <>
+              <LogIn aria-hidden="true" className="h-4 w-4" />
+              Masuk
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={() => submitLogin({ mode: "demo" })}
+          className="ui-secondary-action w-full"
+        >
+          {submittingMode === "demo" ? (
+            <>
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              Membuka akun demo...
+            </>
+          ) : (
+            <>
+              <Sparkles aria-hidden="true" className="h-4 w-4" />
+              Masuk dengan Akun Demo
+            </>
+          )}
+        </button>
+      </div>
     </form>
   );
 }

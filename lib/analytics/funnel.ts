@@ -47,6 +47,8 @@ const STAGE_LABELS: Record<AnalyticsEventName, string> = {
   chat_opened: "Chat dibuka",
   upgrade_clicked: "Klik upgrade Pro",
   partner_placement_clicked: "Klik tawaran partner",
+  ai_action_plan_generated: "AI Action Plan dibuat",
+  ai_trace: "Telemetri AI (observabilitas)",
 };
 
 /** Urutan tahap funnel linear inti. */

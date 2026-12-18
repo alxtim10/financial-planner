@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Loader2, AlertCircle, Check } from "lucide-react";
 import BudgetForm, { type BudgetFormValues } from "./BudgetForm";
 import BudgetResultCard from "./BudgetResultCard";
+import AiActionPlanCard from "./AiActionPlanCard";
+import PlannerWhatIfCard from "./PlannerWhatIfCard";
 import GoalSelector, {
   type GoalOption,
   type SelectedGoal,
@@ -425,12 +427,32 @@ export default function PlannerWizard() {
             </div>
           )}
 
-          {!submitting && !error && result && (
-            <BudgetResultCard
-              result={result}
-              onRestart={handleRestart}
-              onApplySolution={handleApplySolution}
-            />
+          {!submitting && !error && result && lastSubmittedValues && (
+            <>
+              <BudgetResultCard
+                result={result}
+                onRestart={handleRestart}
+                onApplySolution={handleApplySolution}
+              />
+              <PlannerWhatIfCard
+                key={`whatif-${lastSubmittedValues.monthlyIncome}-${lastSubmittedValues.monthlyExpense}-${lastSubmittedValues.targetAmount}-${lastSubmittedValues.horizonMonths}`}
+                monthlyIncome={lastSubmittedValues.monthlyIncome}
+                monthlyExpense={lastSubmittedValues.monthlyExpense}
+                currentSavings={currentSavings ?? 0}
+                targetAmount={lastSubmittedValues.targetAmount}
+                horizonMonths={lastSubmittedValues.horizonMonths}
+                onApplyScenario={handleApplySolution}
+              />
+              <AiActionPlanCard
+                key={`${lastSubmittedValues.monthlyIncome}-${lastSubmittedValues.monthlyExpense}-${lastSubmittedValues.targetAmount}-${lastSubmittedValues.horizonMonths}`}
+                input={{
+                  monthlyIncome: lastSubmittedValues.monthlyIncome,
+                  monthlyExpense: lastSubmittedValues.monthlyExpense,
+                  targetAmount: lastSubmittedValues.targetAmount,
+                  horizonMonths: lastSubmittedValues.horizonMonths,
+                }}
+              />
+            </>
           )}
         </>
       )}

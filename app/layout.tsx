@@ -23,15 +23,15 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
-      lang="en"
+      lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body>
         {children}
-        {/* Chatbot pelengkap tersedia di semua halaman: tombol ikon di sudut
-            kanan atas (z-30, di atas konten) memicu panel geser (z-50) dengan
-            backdrop (z-40). ChatDrawer bersifat self-contained. */}
-        <ChatDrawer triggerClassName="fixed right-4 top-4 z-30" />
+        {/* Chatbot pelengkap tersedia di semua halaman: pill pemicu di sudut
+            kanan bawah (z-30) agar tidak menabrak local nav bar maupun header
+            halaman; memicu panel geser (z-50) dengan backdrop (z-40). */}
+        <ChatDrawer triggerClassName="fixed bottom-5 right-5 z-30" />
       </body>
     </html>
   );
