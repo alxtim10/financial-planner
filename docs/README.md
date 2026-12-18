@@ -26,6 +26,7 @@ Dokumen di bawah tetap dipertahankan di repositori dengan perannya masing-masing
 | [`../CARA-HITUNG.md`](../CARA-HITUNG.md) | Penjelasan rumus keuangan versi ramah awam lengkap dengan contoh langkah demi langkah |
 | [`../RUMUS.md`](../RUMUS.md) | Referensi teknis seluruh persamaan matematika, kebijakan pembulatan, validasi API, serta dokumentasi modul planner legacy |
 | [`./bab3-perancangan.md`](./bab3-perancangan.md), [`./mockup-dashboard.svg`](./mockup-dashboard.svg), [`./mockup-rekomendasi.svg`](./mockup-rekomendasi.svg) | Naskah perancangan sistem (BAB 3) beserta diagram/mockup awal untuk kebutuhan laporan |
+| [`./adr/`](./adr/001-deterministic-engine-vs-llm.md) | *Architecture Decision Records* ([ADR-001](./adr/001-deterministic-engine-vs-llm.md), [ADR-002](./adr/002-multi-goal-option-a-aggregation.md), [ADR-003](./adr/003-prisma-pg-adapter-supabase-tls.md), [ADR-004](./adr/004-ai-guardrails-tool-calling-and-evals.md)) |
 | [`../.kiro/steering/`](../.kiro/steering/) | Ringkasan konteks kerja (`product.md`, `structure.md`, `tech.md`) |
 | [`../.kiro/specs/`](../.kiro/specs/) | **Arsip historis per fitur** (`financial-planner`, `budget-planner`, `active-goal`, `usp-enhancements`, `partner-placement`, `ai-action-plan`, `apple-inspired-ui-refresh`). Catatan: beberapa spec awal masih menyebut konsep lama yang telah disuperseksi (mis. satu Tujuan Aktif tunggal atau preset 50/30/20) |
 | [`../dokumentasi.md`](../dokumentasi.md) & [`../README.md`](../README.md) | Dokumentasi root dan panduan setup cepat |

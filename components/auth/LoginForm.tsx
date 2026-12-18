@@ -2,32 +2,33 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Lock, LogIn, User } from "lucide-react";
+import { Loader2, Lock, LogIn, Sparkles, User } from "lucide-react";
 
 /**
- * LoginForm — form login username + password (demo).
- * POST /api/auth/login; sukses → redirect ke dashboard. Error → tampilkan pesan.
+ * LoginForm — form login username + password (verifikasi scrypt) disertai
+ * tombol eksplisit "Masuk dengan Akun Demo" agar tidak ada silent auth bypass.
  */
 export default function LoginForm() {
   const router = useRouter();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
+  const [submittingMode, setSubmittingMode] = useState<"credentials" | "demo" | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  const submitting = submittingMode !== null;
+
+  async function submitLogin(payload: { username: string; password: string } | { mode: "demo" }) {
     if (submitting) return;
     setError(null);
+    setSubmittingMode("mode" in payload ? "demo" : "credentials");
 
-    // Mode bypass (demo): tidak ada validasi — input apa pun (termasuk kosong)
-    // diteruskan. Server menerima semuanya dan auto-provision bila perlu.
-    setSubmitting(true);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password }),
+        body: JSON.stringify(payload),
       });
 
       if (res.ok) {
@@ -47,8 +48,13 @@ export default function LoginForm() {
     } catch {
       setError("Gagal terhubung ke server. Periksa koneksi Anda.");
     } finally {
-      setSubmitting(false);
+      setSubmittingMode(null);
     }
+  }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    submitLogin({ username: username.trim(), password });
   }
 
   return (
@@ -107,23 +113,44 @@ export default function LoginForm() {
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={submitting}
-        className="ui-primary-action w-full"
-      >
-        {submitting ? (
-          <>
-            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-            Masuk...
-          </>
-        ) : (
-          <>
-            <LogIn aria-hidden="true" className="h-4 w-4" />
-            Masuk
-          </>
-        )}
-      </button>
+      <div className="flex flex-col gap-2.5">
+        <button
+          type="submit"
+          disabled={submitting}
+          className="ui-primary-action w-full"
+        >
+          {submittingMode === "credentials" ? (
+            <>
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              Masuk...
+            </>
+          ) : (
+            <>
+              <LogIn aria-hidden="true" className="h-4 w-4" />
+              Masuk
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={() => submitLogin({ mode: "demo" })}
+          className="ui-secondary-action w-full"
+        >
+          {submittingMode === "demo" ? (
+            <>
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
+              Membuka akun demo...
+            </>
+          ) : (
+            <>
+              <Sparkles aria-hidden="true" className="h-4 w-4" />
+              Masuk dengan Akun Demo
+            </>
+          )}
+        </button>
+      </div>
     </form>
   );
 }

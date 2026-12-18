@@ -14,6 +14,7 @@ export const ANALYTICS_EVENTS = [
   "upgrade_clicked", // klik tombol upgrade ke Pro (uji minat)
   "partner_placement_clicked", // klik tawaran partner (placement kontekstual)
   "ai_action_plan_generated", // structured action plan berhasil dibuat dari hasil Planner
+  "ai_trace", // telemetri observabilitas panggilan AI (latensi, token, guardrail, tool)
 ] as const;
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { AiActionPlan } from "@/types/aiActionPlan";
 import {
   buildActionPlanGrounding,
   buildActionPlanPrompt,
+  buildActionPlanRepairPrompt,
   parseActionPlan,
   validateActionPlanInput,
+  verifyActionPlanGuardrails,
 } from "./actionPlan";
 
 const validInput = {
@@ -13,7 +16,7 @@ const validInput = {
   horizonMonths: 36,
 };
 
-const validPlan = {
+const validPlan: AiActionPlan = {
   summary: "Rencana dapat dijalankan dengan disiplin anggaran.",
   primaryFocus: "Menjaga konsistensi tabungan bulanan.",
   actions: [
@@ -86,7 +89,9 @@ describe("parseActionPlan", () => {
   });
 
   it("menolak enum yang tidak dikenal", () => {
-    const invalid = structuredClone(validPlan);
+    const invalid = structuredClone(validPlan) as unknown as {
+      actions: Array<{ timeframe: string }>;
+    };
     invalid.actions[0].timeframe = "weekly";
     expect(() => parseActionPlan(JSON.stringify(invalid))).toThrow("timeframe");
   });
@@ -113,5 +118,42 @@ describe("parseActionPlan", () => {
     expect(() =>
       parseActionPlan(JSON.stringify({ ...validPlan, primaryFocus: "x".repeat(601) })),
     ).toThrow("600");
+  });
+
+  it("meloloskan action plan yang patuh kebijakan dan cocok dengan grounding", () => {
+    const grounding = buildActionPlanGrounding(validInput, 20_000_000);
+    const check = verifyActionPlanGuardrails(validPlan, grounding);
+    expect(check.passed).toBe(true);
+    expect(check.violations).toHaveLength(0);
+  });
+
+  it("menerima nominal Rupiah di narasi jika sesuai dengan fakta grounding", () => {
+    const grounding = buildActionPlanGrounding(validInput, 20_000_000);
+    const planWithGroundedNumber = structuredClone(validPlan);
+    planWithGroundedNumber.summary =
+      "Target Rp 100.000.000 membutuhkan tabungan Rp 2.222.222 per bulan.";
+    const check = verifyActionPlanGuardrails(planWithGroundedNumber, grounding);
+    expect(check.passed).toBe(true);
+  });
+
+  it("menolak penyebutan ticker, merek platform, janji untung, dan nominal halusinasi", () => {
+    const grounding = buildActionPlanGrounding(validInput, 20_000_000);
+    const violated = structuredClone(validPlan);
+    violated.actions[0].action = "Beli saham BBCA lewat Bibit agar pasti untung.";
+    violated.actions[1].reason = "Siapkan dana darurat sebesar Rp 999.000.000 atau 42%.";
+
+    const check = verifyActionPlanGuardrails(violated, grounding);
+    expect(check.passed).toBe(false);
+    const codes = new Set(check.violations.map((v) => v.code));
+    expect(codes.has("POLICY_PRODUCT_OR_TICKER")).toBe(true);
+    expect(codes.has("POLICY_GUARANTEED_RETURN")).toBe(true);
+    expect(codes.has("GROUNDING_UNVERIFIED_NUMBER")).toBe(true);
+
+    const repairPrompt = buildActionPlanRepairPrompt(
+      grounding,
+      JSON.stringify(violated),
+      check.violations.map((v) => v.detail),
+    );
+    expect(repairPrompt).toContain("PERBAIKAN WAJIB");
   });
 });

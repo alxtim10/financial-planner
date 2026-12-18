@@ -28,8 +28,10 @@ export default async function LoginPage() {
             Masuk ke Tabungin
           </h1>
           <p className="text-sm leading-relaxed text-[var(--slate)]">
-            Mode demo: cukup tekan <span className="font-medium text-[var(--ink)]">Masuk</span> —
-            Anda langsung masuk ke akun demo (input diabaikan).
+            Masuk dengan kredensial Anda (<code className="text-xs">demo</code> /{" "}
+            <code className="text-xs">demo1234</code>), atau tekan{" "}
+            <span className="font-medium text-[var(--ink)]">Masuk dengan Akun Demo</span>{" "}
+            untuk langsung mencoba aplikasi.
           </p>
         </header>
 

@@ -1,14 +1,19 @@
 import { redirect } from "next/navigation";
 import {
+  Activity,
+  Cpu,
   MessageCircle,
+  ShieldCheck,
   Users,
   UserRound,
   Handshake,
+  Wrench,
 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import WorkspaceShell from "@/components/ui/WorkspaceShell";
 import { getCurrentUserId, isAdmin } from "@/lib/auth/session";
 import { isPro } from "@/lib/billing/plan";
+import { computeAiTelemetry } from "@/lib/ai/telemetry";
 import {
   computeFunnel,
   formatPercent,
@@ -35,13 +40,13 @@ export default async function AnalyticsDashboardPage() {
   if (!isAdmin(user?.username)) redirect("/");
   const pro = isPro(user?.plan);
 
-  // Ambil baris event minimal (userId + event). Volume demo kecil → agregasi
-  // di memori via pure function. Bila besar, ganti ke COUNT(DISTINCT) SQL.
+  // Ambil baris event minimal + metadata untuk agregasi funnel & telemetri AI.
   const rows = (await prisma.analyticsEvent.findMany({
-    select: { userId: true, event: true },
-  })) as FunnelEventRow[];
+    select: { userId: true, event: true, metadata: true },
+  })) as Array<FunnelEventRow & { metadata: unknown }>;
 
   const report = computeFunnel(rows);
+  const aiMetrics = computeAiTelemetry(rows);
 
   return (
     <WorkspaceShell
@@ -122,6 +127,80 @@ export default async function AnalyticsDashboardPage() {
             Cabang anggaran: {report.intent.budgetComputedUsers.toLocaleString("id-ID")}{" "}
             pengguna menghitung rencana anggaran (Planner).
           </p>
+        </section>
+
+        {/* AI Observability & Guardrails */}
+        <section
+          aria-label="Observabilitas AI dan Guardrail"
+          className="flex flex-col gap-4 rounded-[28px] bg-[var(--gallery-white)] p-6 shadow-none sm:p-7"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-base font-semibold text-[var(--ink)]">
+                AI Observability &amp; Guardrails
+              </h2>
+              <p className="mt-0.5 text-xs text-[var(--slate)]">
+                Telemetri panggilan Gemini dari /api/chat (tool calling) dan /api/ai/action-plan.
+              </p>
+            </div>
+            <span className="rounded-full border border-[var(--hairline)] bg-[var(--studio-mist)] px-3 py-1 text-xs font-medium text-[var(--ink)] tabular-nums">
+              {aiMetrics.totalCalls.toLocaleString("id-ID")} panggilan tercatat
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-[20px] bg-[var(--studio-mist)] p-4">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--slate)]">
+                <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+                Latensi P50 / P95
+              </div>
+              <div className="mt-2 text-lg font-semibold tabular-nums text-[var(--ink)]">
+                {aiMetrics.latencyP50Ms} ms / {aiMetrics.latencyP95Ms} ms
+              </div>
+              <div className="mt-1 text-[11px] text-[var(--slate)]">
+                Chat: {aiMetrics.chatCalls} · Action Plan: {aiMetrics.actionPlanCalls}
+              </div>
+            </div>
+
+            <div className="rounded-[20px] bg-[var(--studio-mist)] p-4">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--slate)]">
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                Guardrail Pass Rate
+              </div>
+              <div className="mt-2 text-lg font-semibold tabular-nums text-[var(--ink)]">
+                {formatPercent(aiMetrics.validationPassRate)}
+              </div>
+              <div className="mt-1 text-[11px] text-[var(--slate)] tabular-nums">
+                Self-repair pass: {formatPercent(aiMetrics.repairRate)}
+              </div>
+            </div>
+
+            <div className="rounded-[20px] bg-[var(--studio-mist)] p-4">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--slate)]">
+                <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+                Chat Tool Calling
+              </div>
+              <div className="mt-2 text-lg font-semibold tabular-nums text-[var(--ink)]">
+                {formatPercent(aiMetrics.toolUsageRate)}
+              </div>
+              <div className="mt-1 text-[11px] text-[var(--slate)]">
+                Sesi chat memakai mesin hitung
+              </div>
+            </div>
+
+            <div className="rounded-[20px] bg-[var(--studio-mist)] p-4">
+              <div className="flex items-center gap-1.5 text-xs text-[var(--slate)]">
+                <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+                Token &amp; Estimasi Biaya
+              </div>
+              <div className="mt-2 text-lg font-semibold tabular-nums text-[var(--ink)]">
+                {(aiMetrics.totalInputTokens + aiMetrics.totalOutputTokens).toLocaleString("id-ID")} tok
+              </div>
+              <div className="mt-1 text-[11px] text-[var(--slate)] tabular-nums">
+                Rata-rata {aiMetrics.avgTokensPerCall.toLocaleString("id-ID")} tok · ~${aiMetrics.estimatedCostUsd.toFixed(4)}
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* Total kejadian per event */}

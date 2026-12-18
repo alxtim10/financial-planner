@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "eval:offline": "tsx evals/run-offline.ts",
     "db:seed": "prisma db seed"
   },
   "dependencies": {

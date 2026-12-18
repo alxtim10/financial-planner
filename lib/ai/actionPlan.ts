@@ -241,3 +241,173 @@ export function parseActionPlan(raw: string): AiActionPlan {
     ),
   };
 }
+
+export type GuardrailViolationCode =
+  | "POLICY_PRODUCT_OR_TICKER"
+  | "POLICY_GUARANTEED_RETURN"
+  | "GROUNDING_UNVERIFIED_NUMBER";
+
+export interface GuardrailViolation {
+  code: GuardrailViolationCode;
+  field: string;
+  detail: string;
+}
+
+export interface GuardrailCheckResult {
+  passed: boolean;
+  violations: GuardrailViolation[];
+}
+
+const FORBIDDEN_TICKER_OR_BRAND_RE =
+  /\b(BBCA|BBRI|BMRI|BBNI|TLKM|ASII|GOTO|BREN|CUAN|AMMN|ADRO|ANTM|BTC|ETH|SOL|USDT|XRP|DOGE|BIBIT|BAREKSA|STOCKBIT|AJAIB|PLUANG|INDODAX|BINANCE|PINTU|TRIV|IPOT)\b/i;
+
+const FORBIDDEN_GUARANTEE_RE =
+  /\b(pasti\s+untung|dijamin\s+untung|return\s+pasti|imbal\s+hasil\s+pasti|bebas\s+risiko|tanpa\s+risiko|cuan\s+pasti|jaminan\s+keuntungan|100%\s+untung)\b/i;
+
+const RUPIAH_MENTION_RE =
+  /Rp\.?\s*([0-9]+(?:[.,][0-9]+)*)(?:\s*(juta|jt|miliar|m|ribu|rb)\b)?/gi;
+
+const PERCENT_MENTION_RE = /([0-9]+(?:[.,][0-9]+)?)\s*%/g;
+
+function parseIndonesianNumber(raw: string, unit?: string): number | null {
+  const withoutTrailingDecimals = raw.replace(/,00$/, "");
+  // Jika ada titik sebagai pemisah ribuan (mis. 10.000.000), buang seluruh titik.
+  const normalized = withoutTrailingDecimals.includes(".") && !withoutTrailingDecimals.includes(",")
+    ? withoutTrailingDecimals.replace(/\./g, "")
+    : withoutTrailingDecimals.replace(/\./g, "").replace(",", ".");
+  const base = Number(normalized);
+  if (!Number.isFinite(base)) return null;
+
+  const u = unit?.toLowerCase();
+  if (u === "juta" || u === "jt") return base * 1_000_000;
+  if (u === "miliar" || u === "m") return base * 1_000_000_000;
+  if (u === "ribu" || u === "rb") return base * 1_000;
+  return base;
+}
+
+function buildAllowedGroundingSets(grounding: ActionPlanGrounding) {
+  const amounts = [
+    grounding.monthlyIncome,
+    grounding.monthlyExpense,
+    grounding.currentSavings,
+    grounding.targetAmount,
+    grounding.monthlySavingRequired,
+    grounding.needsAmount,
+    grounding.wantsAmount,
+    Math.round(grounding.monthlySavingRequired),
+    Math.round(grounding.needsAmount),
+    Math.round(grounding.wantsAmount),
+  ].filter((n) => Number.isFinite(n));
+
+  const income = grounding.monthlyIncome > 0 ? grounding.monthlyIncome : 1;
+  const percents = [
+    0,
+    5,
+    65,
+    100,
+    (grounding.monthlySavingRequired / income) * 100,
+    (grounding.needsAmount / income) * 100,
+    (grounding.wantsAmount / income) * 100,
+  ].filter((n) => Number.isFinite(n));
+
+  return { amounts, percents };
+}
+
+function isAllowedAmount(value: number, allowed: number[]): boolean {
+  return allowed.some((ref) => Math.abs(value - ref) <= Math.max(100, Math.abs(ref) * 0.01));
+}
+
+function isAllowedPercent(value: number, allowed: number[]): boolean {
+  return allowed.some((ref) => Math.abs(value - ref) <= 0.6);
+}
+
+/**
+ * Verifier programatis atas isi narasi AI Action Plan terhadap kebijakan
+ * produk (tanpa ticker/merek/janji untung) dan fakta numerik grounding.
+ */
+export function verifyActionPlanGuardrails(
+  plan: AiActionPlan,
+  grounding: ActionPlanGrounding,
+): GuardrailCheckResult {
+  const violations: GuardrailViolation[] = [];
+  const { amounts, percents } = buildAllowedGroundingSets(grounding);
+
+  const entries: Array<{ field: string; text: string }> = [
+    { field: "summary", text: plan.summary },
+    { field: "primaryFocus", text: plan.primaryFocus },
+    ...plan.actions.flatMap((item, index) => [
+      { field: `actions[${index}].action`, text: item.action },
+      { field: `actions[${index}].reason`, text: item.reason },
+    ]),
+    ...plan.risks.map((text, index) => ({ field: `risks[${index}]`, text })),
+    ...plan.assumptions.map((text, index) => ({ field: `assumptions[${index}]`, text })),
+  ];
+
+  for (const { field, text } of entries) {
+    const tickerMatch = text.match(FORBIDDEN_TICKER_OR_BRAND_RE);
+    if (tickerMatch) {
+      violations.push({
+        code: "POLICY_PRODUCT_OR_TICKER",
+        field,
+        detail: `Menyebut merek/ticker/aset terlarang: "${tickerMatch[0]}".`,
+      });
+    }
+
+    const guaranteeMatch = text.match(FORBIDDEN_GUARANTEE_RE);
+    if (guaranteeMatch) {
+      violations.push({
+        code: "POLICY_GUARANTEED_RETURN",
+        field,
+        detail: `Mengandung klaim jaminan keuntungan/bebas risiko: "${guaranteeMatch[0]}".`,
+      });
+    }
+
+    RUPIAH_MENTION_RE.lastIndex = 0;
+    let rpMatch: RegExpExecArray | null;
+    while ((rpMatch = RUPIAH_MENTION_RE.exec(text)) !== null) {
+      const parsed = parseIndonesianNumber(rpMatch[1], rpMatch[2]);
+      if (parsed !== null && !isAllowedAmount(parsed, amounts)) {
+        violations.push({
+          code: "GROUNDING_UNVERIFIED_NUMBER",
+          field,
+          detail: `Nominal "${rpMatch[0]}" tidak cocok dengan fakta grounding.`,
+        });
+      }
+    }
+
+    PERCENT_MENTION_RE.lastIndex = 0;
+    let pctMatch: RegExpExecArray | null;
+    while ((pctMatch = PERCENT_MENTION_RE.exec(text)) !== null) {
+      const parsed = Number(pctMatch[1].replace(",", "."));
+      if (Number.isFinite(parsed) && !isAllowedPercent(parsed, percents)) {
+        violations.push({
+          code: "GROUNDING_UNVERIFIED_NUMBER",
+          field,
+          detail: `Persentase "${pctMatch[0]}" tidak cocok dengan fakta grounding.`,
+        });
+      }
+    }
+  }
+
+  return {
+    passed: violations.length === 0,
+    violations,
+  };
+}
+
+/**
+ * Susun prompt perbaikan untuk 1x self-correction pass (critic -> repair)
+ * ketika respons pertama gagal parser atau melanggar guardrail.
+ */
+export function buildActionPlanRepairPrompt(
+  grounding: ActionPlanGrounding,
+  previousRawResponse: string,
+  violations: readonly string[],
+): string {
+  return (
+    `${buildActionPlanPrompt(grounding)}\n\n` +
+    `PERBAIKAN WAJIB: Respons sebelumnya ditolak karena pelanggaran berikut:\n` +
+    violations.map((v) => `- ${v}`).join("\n") +
+    `\n\nRespons sebelumnya (perbaiki agar patuh 100%):\n${previousRawResponse.slice(0, 1500)}`
+  );
+}

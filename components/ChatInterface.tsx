@@ -205,8 +205,15 @@ export default function ChatInterface({
     if (sentInitialRef.current === prompt) return;
     if (isGenerating) return;
     sentInitialRef.current = prompt;
-    handleSend(prompt);
-    onInitialPromptConsumed?.();
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      void handleSend(prompt);
+      onInitialPromptConsumed?.();
+    });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPrompt]);
 
