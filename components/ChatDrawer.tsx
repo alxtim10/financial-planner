@@ -91,11 +91,12 @@ export default function ChatDrawer({
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         className={
-          "flex h-10 w-10 items-center justify-center rounded-full bg-[var(--accent)] text-white shadow-lg transition-all duration-200 hover:scale-105 hover:brightness-110 " +
+          "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-black/10 bg-[var(--ink)]/90 px-4 text-sm font-medium text-white backdrop-blur-md transition-colors duration-200 hover:bg-[var(--ink)] " +
           triggerClassName
         }
       >
-        <MessageCircle className="h-5 w-5" />
+        <MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
+        <span className="hidden sm:inline">Tanya AI</span>
       </button>
 
       {/* Backdrop */}
@@ -116,7 +117,7 @@ export default function ChatDrawer({
         aria-label={ariaLabel}
         tabIndex={-1}
         className={
-          "fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-md flex-col bg-background shadow-2xl transition-transform duration-300 ease-out focus:outline-none " +
+          "fixed inset-y-0 right-0 z-50 flex h-dvh w-full max-w-md flex-col border-l border-[var(--hairline)] bg-[var(--gallery-white)] transition-transform duration-300 ease-out focus:outline-none " +
           (isOpen ? "translate-x-0" : "translate-x-full")
         }
       >
@@ -125,9 +126,9 @@ export default function ChatDrawer({
           type="button"
           onClick={close}
           aria-label="Tutup asisten AI"
-          className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-hover hover:text-foreground"
+          className="absolute right-2 top-2 z-20 flex h-11 w-11 items-center justify-center rounded-full text-[var(--slate)] transition-colors hover:bg-[var(--studio-mist)] hover:text-[var(--ink)]"
         >
-          <X className="h-5 w-5" />
+          <X aria-hidden="true" className="h-5 w-5" />
         </button>
 
         {/* Bungkus ChatInterface agar mengisi tinggi panel tanpa double-scroll.

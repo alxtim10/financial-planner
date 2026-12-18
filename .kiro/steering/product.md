@@ -14,6 +14,8 @@ Aplikasi web (Next.js App Router) untuk perencanaan keuangan personal terstruktu
 
 **Chatbot Gemini (data-aware / Financial Twin)** = fitur pelengkap berupa drawer geser dari kanan, tersedia di semua halaman. `POST /api/chat` kini **meng-inject konteks keuangan riil pengguna** (Profil, Tujuan Aktif, Risiko, Rekomendasi, Budget, rasio dana darurat) ke `systemInstruction` Gemini lewat `lib/ai/financialContext.ts` → chatbot menjawab tanpa menanyakan ulang angka. Angka tetap dihitung pure function, LLM hanya naratif. **Wajib login + dibatasi kuota harian per pengguna** (`CHAT_DAILY_LIMIT`, default 30) untuk kendali biaya & cegah abuse.
 
+**AI Action Plan (structured / grounded)** = fitur on-demand pada hasil Planner. `POST /api/ai/action-plan` menghitung ulang skenario melalui `computeGoalBudget`, mengambil tabungan dari profil server-side, lalu meminta Gemini menyusun langkah 30/90/365 hari sebagai JSON Schema. Runtime parser memvalidasi seluruh field sebelum UI menerima hasil. LLM dilarang menghitung angka atau menyebut produk/ticker; response menyertakan grounding facts. Fitur berbagi kuota `ChatUsage` dengan chatbot.
+
 **Analitik funnel** = pencatatan event (profil → tujuan → rekomendasi → konsultan/chat) per pengguna untuk mengukur niat-ke-konversi. Server-side di route + klien via `POST /api/events`. **Dashboard pemilik produk** di `/admin/analytics` menampilkan pengguna unik per tahap + conversion rate + total event (agregasi lintas pengguna; gate `isAdmin`/`ADMIN_USERNAME`).
 
 **Entitlement free/pro (freemium)** = `User.plan` (`free`/`pro`). Pro membuka kuota chat AI lebih besar + proyeksi investasi detail per instrumen; nilai inti tetap gratis. Halaman `/upgrade` menampilkan **tier harga ilustratif** (toggle bulanan/tahunan) + event `upgrade_clicked` untuk menguji minat berbayar. `POST /api/billing/upgrade` masih **stub demo tanpa pembayaran** — belum ada integrasi payment gateway.
@@ -35,6 +37,7 @@ Aplikasi web (Next.js App Router) untuk perencanaan keuangan personal terstruktu
 - ✅ Planner goal-driven (model preset lama sudah disuperseksi)
 - ✅ Tujuan Aktif tersentralisasi (dashboard + prefill Investasi/Planner)
 - ✅ Chatbot drawer **data-aware** (Financial Twin — konteks data pengguna sudah terintegrasi)
+- ✅ AI Action Plan pada hasil Planner (deterministic grounding + Gemini JSON Schema + runtime validation)
 - ✅ Indikator Dana Darurat (dashboard + Profil Finansial)
 - ✅ Trade-Off Optimizer di Planner (saran saat rencana tidak layak)
 - ✅ Konsultan Keuangan: lead capture (`Booking` via `/api/bookings`) + tombol Hubungi (data statis)

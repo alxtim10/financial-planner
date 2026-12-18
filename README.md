@@ -11,6 +11,7 @@ Aplikasi web perencanaan keuangan personal yang terstruktur (Next.js App Router)
 - **Tujuan Aktif (Active Goal)** — satu tujuan keuangan tersentralisasi (nama opsional + nominal target + jangka waktu **dalam bulan**), dikelola dari dashboard, dan dipakai bersama oleh Investasi & Planner. Tujuan aktif = baris `Goal` terbaru ("latest wins").
 - **Cakupan Investasi** — dari tujuan + profil risiko (survei singkat) → rekomendasi alokasi berbasis aturan (matriks Horizon × Profil Risiko) + kontribusi bulanan (Future Value of Annuity). Angka bersifat deterministik, bukan hasil LLM.
 - **Cakupan Planner (goal-driven)** — masukkan pemasukan + tujuan + jangka waktu → sistem menghitung berapa yang harus ditabung tiap bulan, lalu memecah kebutuhan/keinginan; persentase adalah **output**, bukan input. Ada peringatan kelayakan (feasibility) saat target terlalu berat.
+- **AI Action Plan (structured output)** — dari hasil Planner, pengguna dapat meminta langkah 30/90/365 hari. Server menghitung ulang angka melalui calculation engine; Gemini hanya menyusun narasi JSON terstruktur yang divalidasi runtime, lengkap dengan grounding facts dan disclaimer.
 - **Chatbot pelengkap** — konsultasi naratif berbasis Gemini (streaming) via drawer geser dari kanan, tersedia di semua halaman. Wajib login + dibatasi kuota harian per pengguna (`CHAT_DAILY_LIMIT`, default 30) → `429` bila habis.
 - **Analitik funnel** — event `profile_completed` / `goal_set` / `recommendation_generated` / `budget_computed` / `consultant_contact_clicked` / `chat_opened` / `upgrade_clicked` dicatat per pengguna (server-side di route + klien via `POST /api/events`) untuk mengukur konversi. Dashboard pemilik produk di `/admin/analytics` (agregasi lintas pengguna; gate `ADMIN_USERNAME`).
 - **Entitlement free/pro** — `User.plan` (`free`/`pro`). Pro membuka kuota chat lebih besar (`CHAT_DAILY_LIMIT_PRO`) & proyeksi investasi detail per instrumen. Halaman `/upgrade` menampilkan tier harga ilustratif (uji minat) + tombol upgrade (demo: `POST /api/billing/upgrade` langsung set `pro`, tanpa pembayaran — ganti dengan payment gateway di produksi).
@@ -103,7 +104,7 @@ npm run lint     # lint
 
 ```text
 app/
-  api/            # route: auth, profile, goal, recommendation, budget, chat, events, billing/upgrade, bookings
+  api/            # route: auth, profile, goal, recommendation, budget, chat, ai/action-plan, events, billing/upgrade, bookings
   login/          # halaman login (auth demo)
   upgrade/        # halaman upgrade ke Pro (demo, tanpa pembayaran)
   admin/analytics/ # dashboard funnel (pemilik produk; gate admin)
@@ -118,14 +119,15 @@ components/
   consultant/     # ConsultantCard, ContactButton, BookingRequest
   goal/           # ActiveGoalCard, GoalEditor
   investment/     # GoalForm, RiskSurvey, RecommendationCard, InvestmentWizard
-  planner/        # BudgetForm, BudgetResultCard, PlannerWizard
+  planner/        # BudgetForm, BudgetResultCard, PlannerWizard, AiActionPlanCard
   Chat*.tsx       # drawer + interface chatbot
 lib/
   db.ts           # Prisma singleton
   auth/           # password (scrypt), jwt (HS256), session (cookie helpers)
   analytics/      # events (nama kanonik), track (server), client (klien), funnel (agregasi)
   billing/        # plan (entitlement free/pro), pricing (tier harga uji minat)
-  chat/           # usage (rate limit harian chat AI, per plan)
+  ai/             # Financial Twin + grounding/schema/parser AI Action Plan
+  chat/           # usage (rate limit harian chat dan AI Action Plan, per plan)
   goal.ts         # getActiveGoal(userId)
   profileGate.ts  # getLatestProfile(userId)
   investment/     # allocation, projection, riskScoring (pure functions)
@@ -144,6 +146,7 @@ prisma/           # schema + migrations
 | `.kiro/specs/financial-planner/` | Spesifikasi formal cakupan Investasi (requirements, design, tasks). |
 | `.kiro/specs/budget-planner/` | Spesifikasi formal cakupan Planner. |
 | `.kiro/specs/active-goal/` | Spesifikasi formal Tujuan Aktif tersentralisasi. |
+| `.kiro/specs/ai-action-plan/` | Spesifikasi AI Action Plan (grounding deterministik, structured output, guardrail, UI). |
 | `PRD.md`, `DESIGN.md`, `REQUIREMENTS.md`, `TASKS.md` | Fitur chatbot pelengkap (fase PoC). |
 
 ## Catatan

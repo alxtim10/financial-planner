@@ -42,22 +42,22 @@ export default function PageBackNav({
   }
 
   return (
-    <div className="mb-6 flex items-center gap-2">
+    <nav aria-label="Navigasi kembali" className="mb-8 flex items-center gap-2.5">
       <button
         type="button"
         onClick={handleBack}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-muted transition-colors hover:text-foreground hover:border-[var(--accent)]/50"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--gallery-white)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--studio-mist)]"
       >
-        <ArrowLeft className="h-4 w-4" />
+        <ArrowLeft aria-hidden="true" className="h-4 w-4" />
         {backLabel}
       </button>
       <Link
         href={homeHref}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-muted transition-colors hover:text-foreground hover:border-[var(--accent)]/50"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--gallery-white)] px-4 text-sm font-medium text-[var(--ink)] transition-colors hover:bg-[var(--studio-mist)]"
       >
-        <Home className="h-4 w-4" />
+        <Home aria-hidden="true" className="h-4 w-4" />
         {homeLabel}
       </Link>
-    </div>
+    </nav>
   );
 }

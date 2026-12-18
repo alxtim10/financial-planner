@@ -5,6 +5,10 @@ import type { EmergencyFundTier } from "@/types/usp";
 interface EmergencyFundCardProps {
   currentSavings: number;
   expense: number;
+  /** Surface kartu: "white" saat berada di atas latar Studio Mist, "mist" di atas putih. */
+  surface?: "white" | "mist";
+  /** Kelas margin/layout tambahan opsional. */
+  className?: string;
 }
 
 /** Format nominal ke Rupiah id-ID (mis. 10000000 → "Rp 10.000.000"). */
@@ -33,22 +37,22 @@ const TIER_CONFIG: Record<
     icon: AlertCircle,
     label: "Perlu perhatian",
     badge:
-      "border-red-200 bg-red-50 text-red-700",
-    bar: "bg-red-500",
+      "border-[var(--danger-border)] bg-[var(--danger-bg)] text-[var(--danger-fg)]",
+    bar: "bg-[var(--danger-fg)]",
   },
   ADEQUATE: {
     icon: ShieldAlert,
     label: "Memadai",
     badge:
-      "border-amber-200 bg-amber-50 text-amber-700",
+      "border-[var(--warning-border)] bg-[var(--warning-bg)] text-[var(--warning-fg)]",
     bar: "bg-amber-500",
   },
   STRONG: {
     icon: ShieldCheck,
     label: "Kuat",
     badge:
-      "border-emerald-200 bg-emerald-50 text-emerald-700",
-    bar: "bg-emerald-500",
+      "border-[var(--success-border)] bg-[var(--success-bg)] text-[var(--success-fg)]",
+    bar: "bg-[var(--success-fg)]",
   },
 };
 
@@ -65,6 +69,8 @@ const TIER_CONFIG: Record<
 export default function EmergencyFundCard({
   currentSavings,
   expense,
+  surface = "mist",
+  className = "mb-8",
 }: EmergencyFundCardProps) {
   const analysis = evaluateEmergencyFund(currentSavings, expense);
   const config = TIER_CONFIG[analysis.tier];
@@ -80,71 +86,81 @@ export default function EmergencyFundCard({
     (Math.min(analysis.coverageMonths, SCALE_MAX_MONTHS) / SCALE_MAX_MONTHS) * 100,
   );
 
+  const cardSurfaceClass =
+    surface === "white"
+      ? "bg-[var(--gallery-white)]"
+      : "bg-[var(--studio-mist)]";
+  const insetSurfaceClass =
+    surface === "white"
+      ? "bg-[var(--studio-mist)]"
+      : "bg-[var(--gallery-white)]";
+
   return (
     <section
       aria-label="Kesiapan dana darurat"
-      className="mb-8 rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_20px_rgba(0,0,0,0.04)] sm:p-6"
+      className={`rounded-[28px] p-6 shadow-none sm:p-7 ${cardSurfaceClass} ${className}`.trim()}
     >
-      <div className="flex flex-col gap-4">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-[var(--accent)]">
-              <Icon className="h-5 w-5" />
-            </span>
-            <div className="flex flex-col gap-1">
-              <span className="text-xs font-medium text-muted">
-                Kesiapan dana darurat
-              </span>
-              <h2 className="text-base font-semibold text-foreground">
-                {formatNumber(analysis.coverageMonths)} bulan pengeluaran
-              </h2>
-            </div>
-          </div>
-
+      <div className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[13px] font-medium text-[var(--slate)]">
+            Kesiapan dana darurat
+          </span>
           <span
-            className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${config.badge}`}
+            className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${config.badge}`}
           >
+            <Icon aria-hidden="true" className="h-3.5 w-3.5" />
             {config.label}
           </span>
         </div>
 
+        <div>
+          <h2 className="text-[36px] font-semibold leading-[1.08] tracking-[-0.025em] text-[var(--ink)] tabular-nums sm:text-[40px]">
+            {formatNumber(analysis.coverageMonths)} bulan
+          </h2>
+          <p className="mt-1 text-sm font-medium text-[var(--slate)]">
+            cakupan pengeluaran bulanan
+          </p>
+        </div>
+
         {hasExpense ? (
           <>
-            <div className="flex flex-col gap-1.5">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-border">
+            <div className="flex flex-col gap-2">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--control-gray)]">
                 <div
                   className={`h-full rounded-full ${config.bar}`}
                   style={{ width: `${progress}%` }}
                 />
               </div>
-              <div className="flex items-center justify-between text-xs text-muted">
+              <div className="flex items-center justify-between text-xs text-[var(--slate)]">
                 <span>Target ideal {analysis.targetMonths} bulan</span>
-                <span className="tabular-nums">{progress}%</span>
+                <span className="font-medium text-[var(--ink)] tabular-nums">
+                  {progress}%
+                </span>
               </div>
             </div>
 
             {/* Rincian perhitungan — menjelaskan asal angka */}
-            <div className="flex flex-col gap-2 rounded-xl border border-border bg-background px-3.5 py-3">
-              <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-                <Calculator className="h-3.5 w-3.5 text-muted" />
+            <div className={`flex flex-col gap-1.5 rounded-[20px] p-4 ${insetSurfaceClass}`}>
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]">
+                <Calculator aria-hidden="true" className="h-3.5 w-3.5 text-[var(--slate)]" />
                 Dari mana angka ini?
               </div>
-              <p className="text-xs leading-relaxed text-muted">
-                <span className="font-medium text-foreground">
+              <p className="text-xs leading-relaxed text-[var(--slate)]">
+                <span className="font-medium text-[var(--ink)] tabular-nums">
                   {formatRupiah(currentSavings)}
                 </span>{" "}
                 (tabungan likuid) ÷{" "}
-                <span className="font-medium text-foreground">
+                <span className="font-medium text-[var(--ink)] tabular-nums">
                   {formatRupiah(expense)}
                 </span>{" "}
                 (pengeluaran/bln) ={" "}
-                <span className="font-medium text-foreground">
+                <span className="font-medium text-[var(--ink)] tabular-nums">
                   {formatNumber(analysis.coverageMonths)} bulan
                 </span>
               </p>
-              <p className="text-xs leading-relaxed text-muted">
+              <p className="text-xs leading-relaxed text-[var(--slate)]">
                 Target aman {analysis.targetMonths} bulan ={" "}
-                <span className="font-medium text-foreground">
+                <span className="font-medium text-[var(--ink)] tabular-nums">
                   {formatRupiah(analysis.targetAmount)}
                 </span>
                 {analysis.shortfallAmount > 0
@@ -162,12 +178,12 @@ export default function EmergencyFundCard({
                   <div className="w-1/3 bg-emerald-300" />
                 </div>
                 <span
-                  aria-hidden
-                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface bg-foreground"
+                  aria-hidden="true"
+                  className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--gallery-white)] bg-[var(--ink)]"
                   style={{ left: `${markerPosition}%` }}
                 />
               </div>
-              <div className="grid grid-cols-3 text-center text-[11px] text-muted">
+              <div className="grid grid-cols-3 text-center text-[11px] text-[var(--slate)]">
                 <span>Rentan &lt;3</span>
                 <span>Memadai 3–6</span>
                 <span>Kuat &gt;6</span>
@@ -175,22 +191,24 @@ export default function EmergencyFundCard({
             </div>
           </>
         ) : (
-          <p className="text-sm leading-relaxed text-muted">
-            Isi <span className="font-medium text-foreground">pengeluaran bulanan</span>{" "}
+          <p className="text-sm leading-relaxed text-[var(--slate)]">
+            Isi <span className="font-medium text-[var(--ink)]">pengeluaran bulanan</span>{" "}
             di Profil Finansial agar kesiapan dana darurat bisa dihitung.
           </p>
         )}
 
-        <p className="text-sm leading-relaxed text-muted">
+        <p className="text-sm leading-relaxed text-[var(--slate)]">
           {analysis.advisoryMessage}
         </p>
 
         <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-[var(--accent)] [&::-webkit-details-marker]:hidden">
-            <span className="transition-transform group-open:rotate-90">›</span>
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-[var(--accent-link)] hover:underline underline-offset-4 [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="transition-transform group-open:rotate-90">
+              ›
+            </span>
             Kenapa angka ini penting?
           </summary>
-          <div className="mt-2 flex flex-col gap-2 rounded-xl bg-accent-soft px-3.5 py-3 text-xs leading-relaxed text-muted">
+          <div className="mt-3 flex flex-col gap-2 rounded-[20px] bg-[var(--accent-soft)] p-4 text-xs leading-relaxed text-[var(--info-fg)]">
             <p>
               Dana darurat adalah biaya hidup 3–6 bulan yang disimpan di
               instrumen likuid (tabungan/RDPU) agar bisa dicairkan cepat saat
@@ -198,12 +216,9 @@ export default function EmergencyFundCard({
             </p>
             <p>
               Kesiapan = tabungan likuid ÷ pengeluaran bulanan. Ambangnya:{" "}
-              <span className="font-medium text-foreground">&lt;3 bulan</span>{" "}
-              rentan,{" "}
-              <span className="font-medium text-foreground">3–6 bulan</span>{" "}
-              memadai, dan{" "}
-              <span className="font-medium text-foreground">&gt;6 bulan</span>{" "}
-              kuat.
+              <span className="font-semibold">&lt;3 bulan</span> rentan,{" "}
+              <span className="font-semibold">3–6 bulan</span> memadai, dan{" "}
+              <span className="font-semibold">&gt;6 bulan</span> kuat.
             </p>
             <p>
               Angka di atas dihitung dari data Profil Finansial Anda (pengeluaran

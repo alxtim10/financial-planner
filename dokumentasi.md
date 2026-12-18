@@ -287,6 +287,19 @@ Konsep "satu Tujuan Aktif" di atas **sudah digantikan** oleh **multi-tujuan**: s
 - **Chat Financial Twin multi-tujuan.** `lib/ai/financialContext.ts` kini merangkum **semua** tujuan (daftar per tujuan + ringkasan gabungan opsi A) ke `systemInstruction`.
 - **Migrasi DB:** satu kolom aditif `ALTER TABLE "BudgetPlan" ADD COLUMN "goalId" TEXT;` (nullable; aman untuk baris lama). Tujuan lama tetap muncul sebagai salah satu item daftar.
 
+### 5.1.2 AI Action Plan — structured AI di atas calculation engine
+
+Planner menyediakan **AI Action Plan** on-demand setelah hasil anggaran dihitung. Fitur ini sengaja memisahkan matematika dari narasi:
+
+- Browser mengirim input skenario terakhir (`monthlyIncome`, `monthlyExpense`, `targetAmount`, `horizonMonths`) ke `POST /api/ai/action-plan`; identitas tetap berasal dari session dan `currentSavings` selalu dibaca ulang dari profil milik pengguna.
+- Server menghitung ulang fakta lewat `computeGoalBudget`, lalu Gemini hanya menyusun ringkasan, fokus utama, tindakan 30/90/365 hari, risiko, dan asumsi.
+- Gemini memakai `responseMimeType: application/json` + JSON Schema. Respons tetap melewati runtime parser di `lib/ai/actionPlan.ts`; output malformed, enum salah, array di luar batas, atau string tidak valid ditolak dengan `502`.
+- Prompt melarang kalkulasi/nominal baru, ticker, merek, produk keuangan, estimasi return, dan janji hasil. Respons API mengembalikan `grounding` bersama narasi agar angka dapat diverifikasi di UI.
+- Generasi hanya terjadi setelah klik pengguna dan memakai kuota `ChatUsage` yang sama dengan chatbot. Kuota bertambah setelah structured output berhasil divalidasi.
+- Fitur tidak menyimpan action plan ke database dan selalu menampilkan disclaimer edukatif.
+
+Implementasi utama: `types/aiActionPlan.ts`, `lib/ai/actionPlan.ts`, `app/api/ai/action-plan/route.ts`, dan `components/planner/AiActionPlanCard.tsx`. Spesifikasi formal ada di `.kiro/specs/ai-action-plan/`.
+
 ### 5.2 Integrasi Chatbot ke Data Pengguna
 Chatbot membaca konteks pengguna untuk konsultasi yang personal. **Kontrak data yang akan dikonsumsi:** `FinancialProfile` (income/expense/savings) + `InvestmentRecommendation` (komposisi, return, kontribusi bulanan) disuntikkan sebagai konteks ke prompt, sehingga jawaban chatbot selaras dengan rencana investasi pengguna.
 
@@ -316,4 +329,5 @@ Semua logika investasi berada di `lib/investment/*` sebagai **pure function** ya
 | `.kiro/specs/active-goal/requirements.md` | Kebutuhan formal Tujuan Aktif tersentralisasi (EARS): migrasi `Goal.name`, `POST/GET /api/goal` + `getActiveGoal`, kartu dashboard + editor, prefill + override satu kali di Investasi & Planner. |
 | `.kiro/specs/active-goal/design.md` | Desain teknis Tujuan Aktif: arsitektur (dashboard sebagai sumber tujuan), `Goal + name` (migrasi aditif), `getActiveGoal`, perubahan `GET/POST /api/goal` & `GET /api/budget`, komponen `ActiveGoalCard`/`GoalEditor` + prefill Investasi/Planner, testing (integrasi/komponen). |
 | `.kiro/specs/active-goal/tasks.md` | Rencana implementasi Tujuan Aktif (7 langkah): migrasi → `getActiveGoal` + endpoint → dashboard → prefill Investasi → prefill Planner → checkpoint. |
+| `.kiro/specs/ai-action-plan/` | Requirements, design, dan implementation plan AI Action Plan: deterministic grounding, Gemini structured output, runtime validation, shared quota, dan integrasi hasil Planner. |
 | `PRD.md`, `DESIGN.md`, `REQUIREMENTS.md`, `TASKS.md` | **Fitur chatbot pelengkap (fase PoC)** — lihat catatan pengarah di puncak masing-masing. |

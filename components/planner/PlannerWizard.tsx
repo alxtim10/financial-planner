@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2, AlertCircle, Check } from "lucide-react";
 import BudgetForm, { type BudgetFormValues } from "./BudgetForm";
 import BudgetResultCard from "./BudgetResultCard";
+import AiActionPlanCard from "./AiActionPlanCard";
 import GoalSelector, {
   type GoalOption,
   type SelectedGoal,
@@ -425,12 +426,23 @@ export default function PlannerWizard() {
             </div>
           )}
 
-          {!submitting && !error && result && (
-            <BudgetResultCard
-              result={result}
-              onRestart={handleRestart}
-              onApplySolution={handleApplySolution}
-            />
+          {!submitting && !error && result && lastSubmittedValues && (
+            <>
+              <BudgetResultCard
+                result={result}
+                onRestart={handleRestart}
+                onApplySolution={handleApplySolution}
+              />
+              <AiActionPlanCard
+                key={`${lastSubmittedValues.monthlyIncome}-${lastSubmittedValues.monthlyExpense}-${lastSubmittedValues.targetAmount}-${lastSubmittedValues.horizonMonths}`}
+                input={{
+                  monthlyIncome: lastSubmittedValues.monthlyIncome,
+                  monthlyExpense: lastSubmittedValues.monthlyExpense,
+                  targetAmount: lastSubmittedValues.targetAmount,
+                  horizonMonths: lastSubmittedValues.horizonMonths,
+                }}
+              />
+            </>
           )}
         </>
       )}

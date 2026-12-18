@@ -23,6 +23,8 @@ interface GoalEditorProps {
   initialTargetAmount?: number | null;
   /** Nilai awal jangka waktu (bulan, mode "ubah"); `null`/undefined → kosong. */
   initialHorizonMonths?: number | null;
+  /** Surface form: "mist" untuk mode tambah di white band, "white" saat edit di kartu mist. */
+  surface?: "mist" | "white";
   /** Dipanggil setelah Goal berhasil disimpan (POST 201 / PATCH 200). */
   onSaved: () => void;
   /** Bila disediakan, tampilkan tombol "Batal". */
@@ -73,6 +75,7 @@ export default function GoalEditor({
   initialName,
   initialTargetAmount,
   initialHorizonMonths,
+  surface = "mist",
   onSaved,
   onCancel,
 }: GoalEditorProps) {
@@ -149,21 +152,24 @@ export default function GoalEditor({
   // Pratinjau mencerminkan nilai bergrup yang sedang diketik.
   const targetPreview = targetAmount ? `Rp ${targetAmount}` : null;
 
+  const formSurfaceClass =
+    surface === "white"
+      ? "border border-[var(--hairline)] bg-[var(--gallery-white)]"
+      : "bg-[var(--studio-mist)]";
+
   return (
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_20px_rgba(0,0,0,0.04)] sm:p-6"
+      className={`flex flex-col gap-5 rounded-[28px] p-6 shadow-none sm:p-8 ${formSurfaceClass}`}
     >
       {/* Nama tujuan (opsional) */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="goalName" className="text-sm font-medium text-foreground">
-          Nama tujuan <span className="font-normal text-muted">(opsional)</span>
+        <label htmlFor="goalName" className="text-sm font-medium text-[var(--ink)]">
+          Nama tujuan <span className="font-normal text-[var(--slate)]">(opsional)</span>
         </label>
-        <div className="flex items-center gap-2.5 rounded-xl border border-border bg-background px-3 py-2.5 transition-shadow focus-within:border-[var(--accent)]/50 focus-within:shadow-[0_2px_16px_rgba(0,180,216,0.12)]">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-            <Pencil className="h-4 w-4" />
-          </span>
+        <div className="flex min-h-[44px] items-center gap-2.5 rounded-[16px] border border-[var(--field-border)] bg-[var(--gallery-white)] px-3.5 transition-colors focus-within:border-[var(--focus-ring)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)]/20">
+          <Pencil aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--slate)]" />
           <input
             id="goalName"
             name="goalName"
@@ -175,27 +181,25 @@ export default function GoalEditor({
               if (apiError) setApiError(null);
             }}
             placeholder="mis. Beli Rumah"
-            className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-foreground placeholder:text-muted focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-[var(--ink)] placeholder:text-[var(--slate)] focus:outline-none focus-visible:outline-none"
           />
         </div>
       </div>
 
       {/* Target dana */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="targetAmount" className="text-sm font-medium text-foreground">
+        <label htmlFor="targetAmount" className="text-sm font-medium text-[var(--ink)]">
           Target dana
         </label>
         <div
-          className={`flex items-center gap-2.5 rounded-xl border bg-background px-3 py-2.5 transition-shadow focus-within:shadow-[0_2px_16px_rgba(0,180,216,0.12)] ${
+          className={`flex min-h-[44px] items-center gap-2.5 rounded-[16px] border bg-[var(--gallery-white)] px-3.5 transition-colors focus-within:ring-2 focus-within:ring-[var(--focus-ring)]/20 ${
             errors.targetAmount
-              ? "border-red-400"
-              : "border-border focus-within:border-[var(--accent)]/50"
+              ? "border-[var(--danger-fg)]"
+              : "border-[var(--field-border)] focus-within:border-[var(--focus-ring)]"
           }`}
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-            <Target className="h-4 w-4" />
-          </span>
-          <span className="shrink-0 text-sm text-muted">Rp</span>
+          <Target aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--slate)]" />
+          <span className="shrink-0 text-sm text-[var(--slate)]">Rp</span>
           <input
             id="targetAmount"
             name="targetAmount"
@@ -211,15 +215,15 @@ export default function GoalEditor({
             placeholder="100.000.000"
             aria-invalid={errors.targetAmount ? true : undefined}
             aria-describedby={errors.targetAmount ? "targetAmount-error" : "targetAmount-hint"}
-            className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-foreground placeholder:text-muted focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-[var(--ink)] tabular-nums placeholder:text-[var(--slate)] focus:outline-none focus-visible:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
         </div>
         {errors.targetAmount ? (
-          <p id="targetAmount-error" className="text-xs text-red-500">
+          <p id="targetAmount-error" className="text-xs text-[var(--danger-fg)]">
             {errors.targetAmount}
           </p>
         ) : (
-          <p id="targetAmount-hint" className="text-xs text-muted">
+          <p id="targetAmount-hint" className="text-xs text-[var(--slate)] tabular-nums">
             {targetPreview ? targetPreview : "Nominal yang ingin Anda capai."}
           </p>
         )}
@@ -227,19 +231,17 @@ export default function GoalEditor({
 
       {/* Jangka waktu */}
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="horizonMonths" className="text-sm font-medium text-foreground">
-          Jangka waktu <span className="font-normal text-muted">(bulan)</span>
+        <label htmlFor="horizonMonths" className="text-sm font-medium text-[var(--ink)]">
+          Jangka waktu <span className="font-normal text-[var(--slate)]">(bulan)</span>
         </label>
         <div
-          className={`flex items-center gap-2.5 rounded-xl border bg-background px-3 py-2.5 transition-shadow focus-within:shadow-[0_2px_16px_rgba(0,180,216,0.12)] ${
+          className={`flex min-h-[44px] items-center gap-2.5 rounded-[16px] border bg-[var(--gallery-white)] px-3.5 transition-colors focus-within:ring-2 focus-within:ring-[var(--focus-ring)]/20 ${
             errors.horizonMonths
-              ? "border-red-400"
-              : "border-border focus-within:border-[var(--accent)]/50"
+              ? "border-[var(--danger-fg)]"
+              : "border-[var(--field-border)] focus-within:border-[var(--focus-ring)]"
           }`}
         >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-            <CalendarClock className="h-4 w-4" />
-          </span>
+          <CalendarClock aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--slate)]" />
           <input
             id="horizonMonths"
             name="horizonMonths"
@@ -256,26 +258,23 @@ export default function GoalEditor({
             placeholder="60"
             aria-invalid={errors.horizonMonths ? true : undefined}
             aria-describedby={errors.horizonMonths ? "horizonMonths-error" : "horizonMonths-hint"}
-            className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-foreground placeholder:text-muted focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-[var(--ink)] tabular-nums placeholder:text-[var(--slate)] focus:outline-none focus-visible:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
           />
-          <span className="shrink-0 text-sm text-muted">bulan</span>
+          <span className="shrink-0 text-sm text-[var(--slate)]">bulan</span>
         </div>
         {errors.horizonMonths ? (
-          <p id="horizonMonths-error" className="text-xs text-red-500">
+          <p id="horizonMonths-error" className="text-xs text-[var(--danger-fg)]">
             {errors.horizonMonths}
           </p>
         ) : (
-          <p id="horizonMonths-hint" className="text-xs text-muted">
+          <p id="horizonMonths-hint" className="text-xs text-[var(--slate)]">
             Berapa lama Anda ingin mencapai tujuan ini (dalam bulan).
           </p>
         )}
       </div>
 
       {apiError && (
-        <p
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-600"
-        >
+        <p role="alert" className="ui-status-danger">
           {apiError}
         </p>
       )}
@@ -284,16 +283,16 @@ export default function GoalEditor({
         <button
           type="submit"
           disabled={submitting}
-          className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-[0.9375rem] font-medium text-white transition-all duration-200 hover:brightness-110 disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
+          className="ui-primary-action flex-1"
         >
           {submitting ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
               Menyimpan...
             </>
           ) : (
             <>
-              <Check className="h-4 w-4" />
+              <Check aria-hidden="true" className="h-4 w-4" />
               {goalId ? "Simpan perubahan" : "Simpan tujuan"}
             </>
           )}
@@ -303,9 +302,9 @@ export default function GoalEditor({
             type="button"
             onClick={onCancel}
             disabled={submitting}
-            className="flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-background px-5 text-[0.9375rem] font-medium text-foreground transition-colors duration-200 hover:bg-accent-soft disabled:cursor-not-allowed disabled:text-muted"
+            className="ui-secondary-action"
           >
-            <X className="h-4 w-4" />
+            <X aria-hidden="true" className="h-4 w-4" />
             Batal
           </button>
         )}

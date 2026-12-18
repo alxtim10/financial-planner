@@ -3,15 +3,12 @@ import { redirect } from "next/navigation";
 import {
   ArrowRight,
   BarChart3,
+  ChevronRight,
+  LayoutDashboard,
   LineChart,
-  MessageCircle,
   PieChart,
-  PiggyBank,
-  Sparkles,
-  TrendingDown,
   UserRound,
   Users,
-  Wallet,
 } from "lucide-react";
 import { getLatestProfile } from "@/lib/profileGate";
 import { listGoals } from "@/lib/goal";
@@ -40,13 +37,9 @@ function formatRupiah(value: number): string {
 }
 
 /**
- * Dashboard aplikasi (Req 1.4). Server component yang membaca Financial_Profile
- * terakhir via `getLatestProfile()` untuk menampilkan ringkasan status:
- * - Bila profil belum ada: dorong pengguna mengisi profil (CTA ke `/profile`).
- * - Bila profil sudah ada: tampilkan ringkasan singkat (pemasukan, pengeluaran,
- *   tabungan) + CTA lanjut ke `/investment`.
- * Menyediakan kartu navigasi ke Profil Finansial dan Investasi. Chatbot AI
- * pelengkap tersedia lewat tombol di sudut kanan atas (drawer di layout).
+ * Dashboard aplikasi bergaya workspace semi-CMS ala Apple.
+ * Server component yang membaca Financial_Profile dan daftar Goal milik
+ * pengguna dari session aktif tanpa mengubah alur bisnis atau kalkulasi.
  */
 export default async function Home() {
   const userId = await getCurrentUserId();
@@ -61,293 +54,364 @@ export default async function Home() {
   const admin = isAdmin(user?.username);
   const pro = isPro(user?.plan);
 
+  const navItems = [
+    { href: "/profile", label: "Profil Finansial", icon: UserRound },
+    { href: "/investment", label: "Investasi", icon: LineChart },
+    { href: "/planner", label: "Anggaran", icon: PieChart },
+    { href: "/consultants", label: "Konsultan", icon: Users },
+    ...(admin
+      ? [{ href: "/admin/analytics", label: "Analitik Funnel", icon: BarChart3 }]
+      : []),
+  ];
+
+  const moduleRows = [
+    {
+      href: "/profile",
+      title: "Profil Finansial",
+      description: "Perbarui pemasukan, pengeluaran, dan tabungan dasar.",
+      icon: UserRound,
+    },
+    {
+      href: "/investment",
+      title: "Investasi",
+      description: "Susun survei risiko dan rekomendasi alokasi aset.",
+      icon: LineChart,
+    },
+    {
+      href: "/planner",
+      title: "Anggaran",
+      description: "Hitung pembagian kebutuhan, keinginan, dan tabungan.",
+      icon: PieChart,
+    },
+    {
+      href: "/consultants",
+      title: "Konsultan Keuangan",
+      description: "Jelajahi profil konsultan dan ajukan sesi diskusi.",
+      icon: Users,
+    },
+    ...(admin
+      ? [
+          {
+            href: "/admin/analytics",
+            title: "Analitik Funnel",
+            description: "Pantau konversi tahap perencanaan pengguna.",
+            icon: BarChart3,
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <div className="min-h-dvh bg-background">
-      {/* pr-16 di header memberi ruang agar tidak menabrak tombol drawer
-          (fixed right-4 top-4, z-30) yang di-mount di app/layout.tsx. */}
-      <div className="mx-auto w-full max-w-2xl px-4 py-10 sm:py-14">
-        <header className="mb-8 flex flex-col gap-3 pr-16">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-[var(--accent)]">
-              <Sparkles className="h-3.5 w-3.5" />
-              Perencana keuangan
-            </span>
-            <div className="flex items-center gap-2">
-              {pro ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[var(--accent)] px-2.5 py-1 text-xs font-semibold text-white">
-                  <Sparkles className="h-3 w-3" />
-                  Pro
-                </span>
-              ) : (
-                <Link
-                  href="/upgrade"
-                  className="inline-flex items-center gap-1 rounded-full border border-[var(--accent)]/40 bg-accent-soft px-2.5 py-1 text-xs font-medium text-[var(--accent)] transition-colors hover:brightness-105"
-                >
-                  <Sparkles className="h-3 w-3" />
-                  Upgrade Pro
-                </Link>
-              )}
-              <LogoutButton />
-            </div>
-          </div>
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">
+    <div className="flex min-h-dvh flex-col bg-[var(--studio-mist)] text-[var(--ink)] lg:flex-row">
+      {/* ── Sidebar Kiri Tetap (Desktop) ───────────────────────── */}
+      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[248px] lg:shrink-0 lg:flex-col lg:border-r lg:border-[var(--hairline)] lg:bg-[var(--gallery-white)] lg:px-4 lg:py-5">
+        <div className="flex items-center justify-between gap-2 px-2">
+          <Link
+            href="/"
+            className="text-[18px] font-semibold tracking-[-0.015em] text-[var(--ink)]"
+          >
             Tabungin
-          </h1>
-          <p className="text-[0.9375rem] leading-relaxed text-muted">
-            Rencanakan keuangan Anda secara terstruktur: mulai dari profil
-            finansial, tetapkan tujuan, lalu dapatkan rekomendasi alokasi
-            investasi. Butuh diskusi? Asisten AI tersedia lewat tombol di sudut
-            kanan atas.
-          </p>
-        </header>
+          </Link>
+          {pro && (
+            <span className="inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--studio-mist)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink)]">
+              Pro
+            </span>
+          )}
+        </div>
 
-        {/* ── Chat bar: entry point tambahan ke asisten AI ────── */}
-        <HomeChatBar />
-
-        {/* ── Ringkasan status profil ─────────────────────────── */}
-        <section
-          aria-label="Status profil finansial"
-          className="mb-8 rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_20px_rgba(0,0,0,0.04)] sm:p-6"
+        <nav
+          aria-label="Navigasi utama Tabungin"
+          className="mt-6 flex flex-1 flex-col gap-1"
         >
-          {hasProfile ? (
-            <div className="flex flex-col gap-5">
-              <div className="flex flex-col gap-1">
-                <h2 className="text-base font-semibold text-foreground">
-                  Profil finansial Anda
-                </h2>
-                <p className="text-sm text-muted">
-                  Berikut ringkasan kondisi keuangan yang tersimpan.
-                </p>
-              </div>
+          <Link
+            href="/"
+            aria-current="page"
+            className="flex min-h-[40px] items-center gap-2.5 rounded-xl bg-[var(--studio-mist)] px-3 text-sm font-semibold text-[var(--ink)]"
+          >
+            <LayoutDashboard aria-hidden="true" className="h-4 w-4 shrink-0" />
+            Ringkasan
+          </Link>
 
-              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="flex items-center gap-3 rounded-xl border border-border bg-background px-3.5 py-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-                    <Wallet className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <dt className="text-xs text-muted">Pemasukan / bln</dt>
-                    <dd className="truncate text-sm font-medium text-foreground">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex min-h-[40px] items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-[var(--slate)] transition-colors hover:bg-[var(--studio-mist)] hover:text-[var(--ink)]"
+              >
+                <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="mt-auto flex flex-col gap-2.5 border-t border-[var(--hairline)] pt-4">
+          {!pro && (
+            <Link
+              href="/upgrade"
+              className="flex items-center justify-between rounded-xl bg-[var(--accent-soft)] px-3 py-2.5 text-xs font-medium text-[var(--accent-link)] transition-colors hover:underline underline-offset-4"
+            >
+              Upgrade ke Pro
+              <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
+            </Link>
+          )}
+          <LogoutButton className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--hairline)] bg-[var(--gallery-white)] px-3 text-xs font-medium text-[var(--ink)] transition-colors hover:bg-[var(--studio-mist)] disabled:cursor-not-allowed disabled:text-[var(--slate)]" />
+        </div>
+      </aside>
+
+      {/* ── Top Bar Mobile / Tablet ───────────────────────────── */}
+      <header className="sticky top-0 z-20 border-b border-[var(--hairline)] bg-[var(--gallery-white)]/90 backdrop-blur-md lg:hidden">
+        <div className="flex h-[52px] items-center justify-between gap-3 px-4 sm:px-6">
+          <div className="flex items-center gap-2">
+            <Link
+              href="/"
+              className="text-[18px] font-semibold tracking-[-0.015em] text-[var(--ink)]"
+            >
+              Tabungin
+            </Link>
+            {pro && (
+              <span className="inline-flex items-center rounded-full border border-[var(--hairline)] bg-[var(--studio-mist)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]">
+                Pro
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2.5">
+            {!pro && (
+              <Link
+                href="/upgrade"
+                className="text-xs font-medium text-[var(--accent-link)] hover:underline underline-offset-4"
+              >
+                Upgrade Pro
+              </Link>
+            )}
+            <LogoutButton />
+          </div>
+        </div>
+
+        <nav
+          aria-label="Navigasi cepat"
+          className="flex items-center gap-1.5 overflow-x-auto border-t border-[var(--hairline)]/60 px-4 py-2 text-xs sm:px-6"
+        >
+          <Link
+            href="/"
+            aria-current="page"
+            className="shrink-0 rounded-full bg-[var(--studio-mist)] px-3 py-1.5 font-semibold text-[var(--ink)]"
+          >
+            Ringkasan
+          </Link>
+          {navItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="shrink-0 rounded-full px-3 py-1.5 font-medium text-[var(--slate)] transition-colors hover:bg-[var(--studio-mist)] hover:text-[var(--ink)]"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+      </header>
+
+      {/* ── Area Kerja Utama Semi-CMS ─────────────────────────── */}
+      <main className="min-w-0 flex-1">
+        <div className="mx-auto w-full max-w-[1080px] px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:py-8">
+          {/* Header Workspace Ringkas */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)] sm:text-[30px]">
+                Ringkasan Keuangan
+              </h1>
+              <p className="mt-1 text-sm text-[var(--slate)]">
+                Pantau kondisi finansial, tujuan tabungan, dan langkah investasi dalam satu ruang kerja.
+              </p>
+            </div>
+
+            {hasProfile ? (
+              <Link href="/investment" className="ui-primary-action shrink-0 self-start sm:self-auto">
+                Lanjut ke Investasi
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            ) : (
+              <Link href="/profile" className="ui-primary-action shrink-0 self-start sm:self-auto">
+                Isi Profil Finansial
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            )}
+          </div>
+
+          {/* Bar Asisten AI gaya Spotlight */}
+          <div className="mt-5">
+            <HomeChatBar />
+          </div>
+
+          {/* Strip 3 KPI Profil Finansial */}
+          <section aria-label="Status profil finansial" className="mt-5">
+            {hasProfile ? (
+              <>
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-[var(--slate)]">
+                    Profil Finansial
+                  </h2>
+                  <Link href="/profile" className="ui-link-action text-xs">
+                    Perbarui profil
+                    <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+
+                <dl className="mt-2.5 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div className="rounded-[28px] bg-[var(--gallery-white)] p-5 sm:p-6">
+                    <dt className="text-[13px] font-medium text-[var(--slate)]">
+                      Pemasukan / bln
+                    </dt>
+                    <dd className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)] tabular-nums sm:text-[26px]">
                       {formatRupiah(profile.income)}
                     </dd>
+                    <p className="mt-1.5 text-xs text-[var(--slate)]">
+                      Penghasilan bersih bulanan
+                    </p>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-3 rounded-xl border border-border bg-background px-3.5 py-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-                    <TrendingDown className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <dt className="text-xs text-muted">Pengeluaran / bln</dt>
-                    <dd className="truncate text-sm font-medium text-foreground">
+                  <div className="rounded-[28px] bg-[var(--gallery-white)] p-5 sm:p-6">
+                    <dt className="text-[13px] font-medium text-[var(--slate)]">
+                      Pengeluaran / bln
+                    </dt>
+                    <dd className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)] tabular-nums sm:text-[26px]">
                       {formatRupiah(profile.expense)}
                     </dd>
+                    <p className="mt-1.5 text-xs text-[var(--slate)]">
+                      Biaya hidup rutin bulanan
+                    </p>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-3 rounded-xl border border-border bg-background px-3.5 py-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-                    <PiggyBank className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <dt className="text-xs text-muted">Tabungan saat ini</dt>
-                    <dd className="truncate text-sm font-medium text-foreground">
+                  <div className="rounded-[28px] bg-[var(--gallery-white)] p-5 sm:p-6">
+                    <dt className="text-[13px] font-medium text-[var(--slate)]">
+                      Tabungan saat ini
+                    </dt>
+                    <dd className="mt-2 text-2xl font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)] tabular-nums sm:text-[26px]">
                       {formatRupiah(profile.currentSavings)}
                     </dd>
+                    <p className="mt-1.5 text-xs text-[var(--slate)]">
+                      Dana likuid yang tersedia
+                    </p>
                   </div>
-                </div>
-              </dl>
-
-              <div className="flex">
-                <Link
-                  href="/profile"
-                  className="flex h-11 items-center justify-center gap-2 rounded-xl border border-border bg-background px-4 text-[0.9375rem] font-medium text-foreground transition-colors hover:bg-surface-hover"
-                >
-                  Perbarui profil
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <h2 className="text-base font-semibold text-foreground">
+                </dl>
+              </>
+            ) : (
+              <div className="rounded-[28px] bg-[var(--gallery-white)] p-6 sm:p-7">
+                <h2 className="text-lg font-semibold text-[var(--ink)]">
                   Mulai dari profil finansial Anda
                 </h2>
-                <p className="text-sm leading-relaxed text-muted">
+                <p className="mt-2 max-w-[62ch] text-sm leading-relaxed text-[var(--slate)]">
                   Anda belum mengisi profil finansial. Lengkapi pemasukan,
                   pengeluaran, dan tabungan saat ini terlebih dahulu — langkah
                   ini wajib sebelum masuk ke perencanaan investasi.
                 </p>
-              </div>
-              <Link
-                href="/profile"
-                className="flex h-11 w-fit items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-[0.9375rem] font-medium text-white transition-all duration-200 hover:brightness-110"
-              >
-                Isi profil finansial
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-            </div>
-          )}
-        </section>
-
-        {/* ── Indikator Dana Darurat (Req 3.1) ─────────────────── */}
-        {hasProfile && (
-          <EmergencyFundCard
-            currentSavings={profile.currentSavings}
-            expense={profile.expense}
-          />
-        )}
-
-        {/* ── Kartu Daftar Tujuan (multi-tujuan) ──────────────── */}
-        <GoalsListCard
-          goals={goals.map((g) => ({
-            id: g.id,
-            name: g.name,
-            targetAmount: g.targetAmount,
-            horizonMonths: g.horizonMonths,
-          }))}
-        />
-
-        {/* ── CTA lanjut: satu alur profil → tujuan → investasi ─── */}
-        {hasProfile && (
-          <div className="mb-8 -mt-4">
-            <Link
-              href="/investment"
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-[0.9375rem] font-medium text-white transition-all duration-200 hover:brightness-110"
-            >
-              Lanjut ke perencanaan investasi
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <p className="mt-2 text-center text-xs text-muted">
-              {hasGoals
-                ? "Pilih satu, beberapa, atau semua tujuan di atas saat merencanakan investasi."
-                : "Belum ada tujuan — Anda tetap bisa mengisinya manual di halaman investasi, atau tambahkan dulu di atas."}
-            </p>
-          </div>
-        )}
-
-        {/* ── Kartu navigasi ──────────────────────────────────── */}
-        <section aria-label="Navigasi" className="mb-8">
-          <h2 className="mb-3 text-sm font-medium text-muted">Jelajahi</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Link
-              href="/profile"
-              className="group flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 transition-colors hover:bg-surface-hover"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-[var(--accent)]">
-                <UserRound className="h-5 w-5" />
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="flex items-center gap-1.5 text-[0.9375rem] font-semibold text-foreground">
-                  Profil Finansial
-                  <ArrowRight className="h-3.5 w-3.5 text-muted transition-transform group-hover:translate-x-0.5" />
-                </h3>
-                <p className="text-sm leading-relaxed text-muted">
-                  Catat pemasukan, pengeluaran, dan tabungan sebagai dasar
-                  perencanaan.
-                </p>
-              </div>
-            </Link>
-
-            <Link
-              href="/investment"
-              className="group flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 transition-colors hover:bg-surface-hover"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-[var(--accent)]">
-                <LineChart className="h-5 w-5" />
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="flex items-center gap-1.5 text-[0.9375rem] font-semibold text-foreground">
-                  Investasi
-                  <ArrowRight className="h-3.5 w-3.5 text-muted transition-transform group-hover:translate-x-0.5" />
-                </h3>
-                <p className="text-sm leading-relaxed text-muted">
-                  Tetapkan tujuan, isi survei risiko, dan dapatkan rekomendasi
-                  alokasi.
-                </p>
-              </div>
-            </Link>
-
-            <Link
-              href="/planner"
-              className="group flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 transition-colors hover:bg-surface-hover"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-[var(--accent)]">
-                <PieChart className="h-5 w-5" />
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="flex items-center gap-1.5 text-[0.9375rem] font-semibold text-foreground">
-                  Anggaran
-                  <ArrowRight className="h-3.5 w-3.5 text-muted transition-transform group-hover:translate-x-0.5" />
-                </h3>
-                <p className="text-sm leading-relaxed text-muted">
-                  Bagi pemasukan ke pos kebutuhan, keinginan, dan tabungan
-                  berdasarkan metode preset.
-                </p>
-              </div>
-            </Link>
-
-            <Link
-              href="/consultants"
-              className="group flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 transition-colors hover:bg-surface-hover"
-            >
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-[var(--accent)]">
-                <Users className="h-5 w-5" />
-              </span>
-              <div className="flex flex-col gap-1">
-                <h3 className="flex items-center gap-1.5 text-[0.9375rem] font-semibold text-foreground">
-                  Konsultan Keuangan
-                  <ArrowRight className="h-3.5 w-3.5 text-muted transition-transform group-hover:translate-x-0.5" />
-                </h3>
-                <p className="text-sm leading-relaxed text-muted">
-                  Lihat daftar konsultan keuangan dan hubungi langsung bila ingin
-                  berdiskusi lebih lanjut.
-                </p>
-              </div>
-            </Link>
-
-            {admin && (
-              <Link
-                href="/admin/analytics"
-                className="group flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 transition-colors hover:bg-surface-hover"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-[var(--accent)]">
-                  <BarChart3 className="h-5 w-5" />
-                </span>
-                <div className="flex flex-col gap-1">
-                  <h3 className="flex items-center gap-1.5 text-[0.9375rem] font-semibold text-foreground">
-                    Analitik Funnel
-                    <ArrowRight className="h-3.5 w-3.5 text-muted transition-transform group-hover:translate-x-0.5" />
-                  </h3>
-                  <p className="text-sm leading-relaxed text-muted">
-                    Lihat funnel pengguna dan konversi antar tahap (khusus
-                    pemilik produk).
-                  </p>
+                <div className="mt-4">
+                  <Link href="/profile" className="ui-primary-action">
+                    Isi profil finansial
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </Link>
                 </div>
-              </Link>
+              </div>
             )}
+          </section>
+
+          {/* Grid Workspace 2 Kolom */}
+          <div className="mt-5 grid grid-cols-1 items-start gap-5 xl:grid-cols-12">
+            {/* Kolom Utama Kiri: Tujuan + CTA Investasi */}
+            <div className="flex flex-col gap-5 xl:col-span-7">
+              <GoalsListCard
+                goals={goals.map((g) => ({
+                  id: g.id,
+                  name: g.name,
+                  targetAmount: g.targetAmount,
+                  horizonMonths: g.horizonMonths,
+                }))}
+              />
+
+              {hasProfile && (
+                <div className="flex flex-col gap-4 rounded-[28px] bg-[var(--gallery-white)] p-6 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <h2 className="text-base font-semibold text-[var(--ink)]">
+                      Lanjutkan ke alokasi investasi
+                    </h2>
+                    <p className="mt-1 text-sm text-[var(--slate)]">
+                      {hasGoals
+                        ? "Pilih satu, beberapa, atau semua tujuan di atas saat menyusun portofolio."
+                        : "Belum ada tujuan — Anda tetap bisa mengisinya manual di halaman investasi."}
+                    </p>
+                  </div>
+                  <Link href="/investment" className="ui-primary-action shrink-0">
+                    Lanjut ke perencanaan investasi
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Kolom Kanan: Dana Darurat + Daftar Modul */}
+            <div className="flex flex-col gap-5 xl:col-span-5">
+              {hasProfile && (
+                <EmergencyFundCard
+                  currentSavings={profile.currentSavings}
+                  expense={profile.expense}
+                  surface="white"
+                  className=""
+                />
+              )}
+
+              <section
+                aria-label="Navigasi"
+                className="rounded-[28px] bg-[var(--gallery-white)] p-6"
+              >
+                <h2 className="text-base font-semibold text-[var(--ink)]">
+                  Modul Perencanaan
+                </h2>
+                <ul className="mt-3 divide-y divide-[var(--hairline)]/60">
+                  {moduleRows.map((mod) => {
+                    const Icon = mod.icon;
+                    return (
+                      <li key={mod.href}>
+                        <Link
+                          href={mod.href}
+                          className="group flex items-center justify-between gap-3 py-3 transition-colors first:pt-1 last:pb-1"
+                        >
+                          <div className="flex min-w-0 items-start gap-3">
+                            <Icon
+                              aria-hidden="true"
+                              className="mt-0.5 h-4 w-4 shrink-0 text-[var(--ink)]"
+                            />
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium text-[var(--ink)] group-hover:text-[var(--accent-link)]">
+                                {mod.title}
+                              </p>
+                              <p className="truncate text-xs text-[var(--slate)]">
+                                {mod.description}
+                              </p>
+                            </div>
+                          </div>
+                          <ChevronRight
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 text-[var(--slate)] transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent-link)]"
+                          />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            </div>
           </div>
-        </section>
 
-        {/* ── Petunjuk asisten AI ─────────────────────────────── */}
-        <section
-          aria-label="Asisten AI"
-          className="mb-8 flex items-start gap-3 rounded-2xl border border-border bg-surface p-4 sm:p-5"
-        >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-            <MessageCircle className="h-4 w-4" />
-          </span>
-          <p className="text-sm leading-relaxed text-muted">
-            Punya pertanyaan seputar keuangan? Buka asisten AI lewat tombol di{" "}
-            <span className="font-medium text-foreground">sudut kanan atas</span>{" "}
-            untuk berdiskusi kapan saja.
-          </p>
-        </section>
-
-        <p className="text-center text-xs text-muted">
-          Simulasi edukatif, bukan nasihat keuangan tersertifikasi.
-        </p>
-      </div>
+          <footer className="mt-8 flex flex-col gap-2 border-t border-[var(--hairline)] pt-5 text-xs text-[var(--slate)] sm:flex-row sm:items-center sm:justify-between">
+            <p>Simulasi edukatif, bukan nasihat keuangan tersertifikasi.</p>
+            <span>
+              Asisten AI tersedia lewat tombol Tanya AI di sudut kanan bawah.
+            </span>
+          </footer>
+        </div>
+      </main>
     </div>
   );
 }

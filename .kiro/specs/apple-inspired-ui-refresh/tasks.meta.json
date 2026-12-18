@@ -1,0 +1,230 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Siapkan environment pengujian komponen": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817512
+      },
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498832822
+      }
+    ],
+    "1.2 Implementasikan Token Visual dan kelas komponen global": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817556
+      },
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498838722
+      },
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498980874
+      }
+    ],
+    "1.3 Buat primitive presentasional bersama": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817609
+      }
+    ],
+    "1.4 Perbarui root layout dan navigasi konteks": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817631
+      }
+    ],
+    "2.1 Migrasikan shell, header, dan ringkasan dashboard": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817656
+      }
+    ],
+    "2.2 Migrasikan komponen tujuan, dana darurat, dan navigasi fitur": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817679
+      }
+    ],
+    "2.3 Tambahkan test state utama dashboard": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817731
+      }
+    ],
+    "3.1 Restyle halaman profil dan form tanpa mengubah submit": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817754
+      }
+    ],
+    "3.2 Tambahkan component test form profil": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817777
+      }
+    ],
+    "4.1 Jalankan checkpoint fondasi, dashboard, dan profil": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817796
+      }
+    ],
+    "5.1 Restyle halaman, stepper, pemilih tujuan, dan survei risiko": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817815
+      }
+    ],
+    "5.2 Susun ulang loading, error, dan hasil Investasi": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817838
+      }
+    ],
+    "5.3 Tambahkan test komponen dan regresi Investasi": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817922
+      }
+    ],
+    "6.1 Restyle halaman, stepper, pemilih tujuan, dan form Planner": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498817963
+      }
+    ],
+    "6.2 Susun ulang hasil Planner, trade-off, dan AI Action Plan": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818002
+      }
+    ],
+    "6.3 Tambahkan test komponen dan regresi Planner": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818033
+      }
+    ],
+    "7.1 Restyle login dan komponen autentikasi": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818077
+      }
+    ],
+    "7.2 Restyle halaman upgrade dan billing": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818103
+      }
+    ],
+    "7.3 Restyle halaman konsultan dan lead booking": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818158
+      }
+    ],
+    "7.4 Restyle halaman dan kartu partner": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818197
+      }
+    ],
+    "7.5 Tambahkan test halaman pendukung": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818227
+      }
+    ],
+    "8.1 Migrasikan presentasi `ChatDrawer`, `ChatInterface`, dan `MessageBubble`": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818269
+      }
+    ],
+    "8.2 Implementasikan focus trap, focus restoration, dan live status chat": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818326
+      }
+    ],
+    "8.3 PBT — Tulis property test untuk focus containment drawer chat": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818383
+      }
+    ],
+    "8.4 Tambahkan integration test interaksi chat": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818406
+      }
+    ],
+    "9.1 Audit aksesibilitas dan konsistensi seluruh komponen pengguna akhir": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818432
+      }
+    ],
+    "9.2 Lakukan smoke review responsif dan Reduced Motion": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818458
+      }
+    ],
+    "9.3 Bersihkan kompatibilitas sementara dan perbarui dokumentasi produk": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818481
+      }
+    ],
+    "10.1 Jalankan seluruh validasi proyek": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818510
+      }
+    ],
+    "10.2 Audit regresi dan batas scope pada diff akhir": [
+      {
+        "executionId": "b90cef61-fae1-4353-9a59-fe0552facd2f",
+        "chatSessionId": "sess_a71a856b-cc18-4f04-805f-deaf5a51d1a6",
+        "timestamp": 1797498818539
+      }
+    ]
+  }
+}

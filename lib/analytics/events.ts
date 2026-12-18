@@ -13,6 +13,7 @@ export const ANALYTICS_EVENTS = [
   "chat_opened", // drawer chat AI dibuka
   "upgrade_clicked", // klik tombol upgrade ke Pro (uji minat)
   "partner_placement_clicked", // klik tawaran partner (placement kontekstual)
+  "ai_action_plan_generated", // structured action plan berhasil dibuat dari hasil Planner
 ] as const;
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[number];

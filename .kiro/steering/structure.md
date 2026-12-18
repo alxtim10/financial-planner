@@ -11,6 +11,7 @@ app/
     recommendation/route.ts  # POST rekomendasi investasi (rule-based) + selectedInstruments opsional
     budget/route.ts          # GET konteks Planner + prefill goal; POST hitung+simpan (+ trade-offs bila tak layak)
     chat/route.ts            # streaming Gemini + Financial Twin; wajib login + rate limit harian (ChatUsage)
+    ai/action-plan/route.ts  # Gemini structured output di atas hasil Planner deterministik; auth + shared quota
     events/route.ts          # POST event funnel dari klien (401/400/204); userId dari session
     billing/upgrade/route.ts # POST STUB demo upgrade ke Pro (tanpa pembayaran; set plan=pro)
     bookings/route.ts        # POST lead konsultasi (wajib login; validasi consultantId; snapshot opsional)
@@ -28,7 +29,7 @@ components/
   billing/     UpgradeButton.tsx, PricingCards.tsx
   goal/        ActiveGoalCard.tsx, GoalEditor.tsx
   investment/  GoalForm.tsx, RiskSurvey.tsx, RecommendationCard.tsx, InvestmentWizard.tsx
-  planner/     BudgetForm.tsx, BudgetResultCard.tsx, PlannerWizard.tsx, TradeOffCards.tsx, PresetPicker.tsx(pensiun)
+  planner/     BudgetForm.tsx, BudgetResultCard.tsx, PlannerWizard.tsx, TradeOffCards.tsx, AiActionPlanCard.tsx, PresetPicker.tsx(pensiun)
   profile/     ProfileForm.tsx, ProfileGate.tsx, EmergencyFundCard.tsx
   consultant/  ConsultantCard.tsx, ContactButton.tsx, BookingRequest.tsx
   Chat*.tsx    ChatDrawer, ChatInterface, MessageBubble
@@ -42,12 +43,12 @@ lib/
   profileGate.ts       # getLatestProfile(userId)
   consultants.ts       # data statis konsultan + buildContactHref/contactLabel (pure)
   prompt.ts            # system prompt chatbot
-  ai/                  financialContext.ts — getFinancialTwinContext() (konteks chat data-aware)
+  ai/                  financialContext.ts (Financial Twin); actionPlan.ts (grounding, prompt, JSON Schema, runtime parser)
   financial/           emergencyFund.ts (pure) + emergencyFund.test.ts
   investment/          allocation.ts (+ applyInstrumentPreference, pure+test), projection.ts, riskScoring.ts  (pure)
   planner/             goalBudget.ts + tradeoffs.ts (AKTIF, pure) ; presets.ts/budget.ts/savingsProjection.ts (PENSIUN)
   format/rupiahInput.ts
-types/                 finance.ts, planner.ts, chat.ts, usp.ts (dana darurat + trade-off + Financial Twin), consultant.ts
+types/                 finance.ts, planner.ts, chat.ts, aiActionPlan.ts, usp.ts (dana darurat + trade-off + Financial Twin), consultant.ts
 prisma/                schema.prisma + migrations/
 ```
 
@@ -71,6 +72,7 @@ prisma/                schema.prisma + migrations/
 - Investasi: `InvestmentWizard` fetch `GET /api/goal` (prefill) → `GoalForm` → `RiskSurvey` (5 pertanyaan risiko + 1 pertanyaan instrumen opsional) → `POST /api/recommendation` (`getAllocation` → `applyInstrumentPreference` → `calculateMonthlyContribution`) → `RecommendationCard`. Pilihan instrumen kosong = sistem menentukan; ada pilihan = komposisi difilter+dinormalisasi ke instrumen terpilih.
 - Planner: `PlannerWizard` fetch `GET /api/budget` (prefill dari Tujuan Aktif) → `BudgetForm` → `POST /api/budget` (`computeGoalBudget`) → `BudgetResultCard`. Bila `feasibility.severity !== "ok"`, API ikut mengisi `tradeOffs` (`computeTradeOffs`) → `TradeOffCards` (terapkan satu klik, override form).
 - Chat: `ChatInterface` → `POST /api/chat` (wajib login; cek kuota `ChatUsage` → `429` bila habis) → `getFinancialTwinContext()` merangkai data pengguna terkini (profil, goal, risiko, rekomendasi, budget, dana darurat) ke `systemInstruction` Gemini; `incrementUsage` setelah stream mulai.
+- AI Action Plan: hasil Planner + input submit terakhir → klik `AiActionPlanCard` → `POST /api/ai/action-plan` (auth + shared `ChatUsage`) → server mengambil `currentSavings`, menghitung ulang `computeGoalBudget`, lalu Gemini menghasilkan JSON Schema; `parseActionPlan` memvalidasi sebelum respons dikirim. Kuota bertambah hanya setelah parse sukses.
 - Analitik: event funnel dicatat di route data (server: `profile_completed`/`goal_set`/`recommendation_generated`/`budget_computed`/`consultant_booking_requested`) dan dari klien via `POST /api/events` (`consultant_contact_clicked`, `chat_opened`, `upgrade_clicked`).
 - Konsultan: `/consultants` (statis) → tiap `ConsultantCard` punya `BookingRequest` (`POST /api/bookings` → lead `Booking` + event) + `ContactButton` (kanal eksternal). Upgrade: `/upgrade` (`PricingCards` + `UpgradeButton` → `POST /api/billing/upgrade`).
 - Goal dibuat **hanya** dari dashboard (`GoalEditor` → `POST /api/goal`). Investasi/Planner hanya prefill + override satu kali (tidak buat Goal baru).

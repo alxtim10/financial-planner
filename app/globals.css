@@ -3,15 +3,80 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --background: #ffffff;
-  --surface: #f7f8fa;
-  --surface-hover: #f0f1f4;
-  --border: #ececf0;
-  --foreground: #1f1f24;
-  --muted: #6b6b76;
-  --accent: #00b4d8;
-  --accent-2: #0077b6;
-  --accent-soft: #e0f7fc;
+  /* ── Token Visual (Apple iPhone Duo Gallery, adaptasi Tabungin) ──
+     Rasio kontras dihitung (WCAG 2.2, luminans relatif):
+     Ink #1d1d1f: 16.83 putih / 15.46 Studio Mist
+     Slate #6e6e73: 5.07 putih / 4.66 Studio Mist / 4.86 subtle
+     accent-link & focus-ring #0066cc: 5.57 putih / 5.12 Studio Mist
+     on-accent #ffffff pada #0071e3: 4.65 (lolos WCAG AA)
+     field-border #86868b: 3.68 putih (>= 3:1 untuk border input) */
+  --gallery-white: #ffffff;
+  --studio-mist: #f5f5f7;
+  --ink: #1d1d1f;
+  --slate: #6e6e73;
+  --hairline: #d6d6d6;
+  --control-gray: #e6e6e8;
+
+  --surface-raised: #ffffff;
+  --surface-subtle: #fafafc;
+  --field-border: #86868b;
+
+  /* Alias lama (dipertahankan selama migrasi; admin & komponen lama) */
+  --background: var(--gallery-white);
+  --surface: var(--studio-mist);
+  --surface-hover: #ececf0;
+  --border: var(--hairline);
+  --foreground: var(--ink);
+  --muted: var(--slate);
+
+  /* Aksen Apple Blue & Pricing Blue */
+  --accent: #0071e3;
+  --accent-hover: #0077ed;
+  --accent-2: #0066cc;
+  --accent-soft: #eef6ff;
+  --accent-link: #0066cc;
+  --on-accent: #ffffff;
+  --focus-ring: #0066cc;
+  --launch-orange: #b64400;
+
+  /* Status (teks pada putih >= 6:1; teks pada soft >= 5.7:1) */
+  --success-fg: #0a6b3a;
+  --success-bg: #e6f6ec;
+  --success-border: #9fd6b4;
+  --warning-fg: #8a4b00;
+  --warning-bg: #fff4e0;
+  --warning-border: #f0cf8f;
+  --danger-fg: #b3261e;
+  --danger-bg: #fdecea;
+  --danger-border: #efadaa;
+  --info-fg: #004e89;
+  --info-bg: var(--accent-soft);
+  --info-border: #b6d4fe;
+
+  /* Radius */
+  --radius-card: 28px;
+  --radius-data: 16px;
+  --radius-control: 16px;
+  --radius-pill: 9999px;
+
+  /* Spacing (basis 4px) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-section-mobile: 48px;
+  --space-section-desktop: 80px;
+  --control-min-height: 44px;
+
+  /* Motion */
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 400ms;
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -24,6 +89,27 @@
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-accent-soft: var(--accent-soft);
+  --color-gallery-white: var(--gallery-white);
+  --color-studio-mist: var(--studio-mist);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
+  --color-hairline: var(--hairline);
+  --color-control-gray: var(--control-gray);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-field-border: var(--field-border);
+  --color-accent-link: var(--accent-link);
+  --color-on-accent: var(--on-accent);
+  --color-focus-ring: var(--focus-ring);
+  --color-launch-orange: var(--launch-orange);
+  --color-success-fg: var(--success-fg);
+  --color-success-bg: var(--success-bg);
+  --color-warning-fg: var(--warning-fg);
+  --color-warning-bg: var(--warning-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-bg: var(--danger-bg);
+  --radius-card: 28px;
+  --radius-data: 16px;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -36,7 +122,21 @@ html {
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    var(--font-sans), system-ui, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Fokus keyboard terlihat di semua elemen interaktif (di @layer base agar
+   utility Tailwind seperti focus-visible:outline-none tetap bisa menimpanya
+   pada input di dalam container komposit). */
+@layer base {
+  :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
 }
 
 /* ── Animasi ─────────────────────────────────────────── */
@@ -81,13 +181,261 @@ body {
   animation: fade-in 0.5s ease both;
 }
 
+/* ── Komponen bersama (.ui-*) ─────────────────────────
+   Hanya presentasi & state visual. Tanpa gradient, tanpa shadow,
+   bobot font maksimal 600. */
+@layer components {
+  .ui-focus-ring:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ui-primary-action,
+  .ui-secondary-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-height: var(--control-min-height);
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-pill);
+    border: 1px solid transparent;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-base) var(--ease-standard),
+      border-color var(--duration-base) var(--ease-standard),
+      color var(--duration-base) var(--ease-standard);
+  }
+  .ui-primary-action:focus-visible,
+  .ui-secondary-action:focus-visible,
+  .ui-icon-action:focus-visible,
+  .ui-field:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .ui-primary-action {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .ui-primary-action:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--accent-hover);
+  }
+  .ui-primary-action:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--accent-hover);
+    filter: brightness(0.96);
+  }
+
+  .ui-secondary-action {
+    background: transparent;
+    color: var(--ink);
+    border-color: var(--field-border);
+  }
+  .ui-secondary-action:hover:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--studio-mist);
+  }
+  .ui-secondary-action:active:not(:disabled):not([aria-disabled="true"]) {
+    background: var(--surface-hover);
+  }
+
+  .ui-primary-action:disabled,
+  .ui-primary-action[aria-disabled="true"],
+  .ui-secondary-action:disabled,
+  .ui-secondary-action[aria-disabled="true"] {
+    background: var(--studio-mist);
+    color: var(--slate);
+    border-color: var(--hairline);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .ui-icon-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: var(--control-min-height);
+    min-height: var(--control-min-height);
+    border-radius: var(--radius-pill);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--foreground);
+    cursor: pointer;
+    transition: background-color var(--duration-base) var(--ease-standard);
+  }
+  .ui-icon-action:hover:not(:disabled) {
+    background: var(--studio-mist);
+  }
+  .ui-icon-action:disabled {
+    color: var(--slate);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .ui-field {
+    display: block;
+    width: 100%;
+    min-height: var(--control-min-height);
+    padding: 10px var(--space-4);
+    border-radius: var(--radius-control);
+    border: 1px solid var(--field-border);
+    background: var(--surface-raised);
+    color: var(--foreground);
+    font-size: 1rem;
+    line-height: 1.5;
+    transition: border-color var(--duration-base) var(--ease-standard);
+  }
+  .ui-field::placeholder {
+    color: var(--slate);
+  }
+  .ui-field:focus {
+    border-color: var(--focus-ring);
+  }
+  .ui-field[aria-invalid="true"] {
+    border-color: var(--danger-fg);
+  }
+  .ui-field:disabled {
+    background: var(--studio-mist);
+    color: var(--slate);
+    cursor: not-allowed;
+    opacity: 0.7;
+  }
+
+  .ui-section-card {
+    background: var(--surface-raised);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-card);
+    box-shadow: none;
+    padding: var(--space-5);
+  }
+  @media (min-width: 1024px) {
+    .ui-section-card {
+      padding: var(--space-8);
+    }
+  }
+
+  .ui-data-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-data);
+    box-shadow: none;
+    padding: var(--space-4);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ui-eyebrow {
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--accent-link);
+  }
+
+  /* Skala tipografi & tautan editorial gaya Apple */
+  .ui-hero-title {
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.025em;
+    color: var(--ink);
+  }
+
+  .ui-section-title {
+    font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+  }
+
+  .ui-card-title {
+    font-size: clamp(1.1875rem, 2vw, 1.5rem);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+  }
+
+  .ui-link-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: var(--accent-link);
+    text-decoration: none;
+    text-underline-offset: 4px;
+    transition: color var(--duration-base) var(--ease-standard);
+  }
+  .ui-link-action:hover {
+    text-decoration: underline;
+  }
+
+  /* Nilai finansial: angka tabular */
+  .ui-number {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .ui-status-info,
+  .ui-status-success,
+  .ui-status-warning,
+  .ui-status-danger {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid transparent;
+    border-radius: var(--radius-data);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+  .ui-status-info {
+    background: var(--info-bg);
+    border-color: var(--info-border);
+    color: var(--info-fg);
+  }
+  .ui-status-success {
+    background: var(--success-bg);
+    border-color: var(--success-border);
+    color: var(--success-fg);
+  }
+  .ui-status-warning {
+    background: var(--warning-bg);
+    border-color: var(--warning-border);
+    color: var(--warning-fg);
+  }
+  .ui-status-danger {
+    background: var(--danger-bg);
+    border-color: var(--danger-border);
+    color: var(--danger-fg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
   .animate-fade-in-up,
   .animate-fade-in {
     animation: none;
+  }
+  /* Nonaktifkan transform hover/active (scale, translate) */
+  [class*="hover:scale"]:hover,
+  [class*="active:scale"]:active,
+  [class*="hover:-translate"]:hover {
+    transform: none !important;
   }
 }
 
@@ -139,7 +487,7 @@ body {
   font-weight: 600;
 }
 .markdown-body a {
-  color: var(--accent);
+  color: var(--accent-link);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
