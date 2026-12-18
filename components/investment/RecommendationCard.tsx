@@ -25,6 +25,7 @@ import { instrumentToCategory } from "@/lib/investment/allocation";
 import { getPartnerOffers } from "@/lib/partners";
 import { trackClientEvent } from "@/lib/analytics/client";
 import MonteCarloCard from "@/components/investment/MonteCarloCard";
+import MarkowitzCompareCard from "@/components/investment/MarkowitzCompareCard";
 
 /**
  * Penjelasan ringkas instrumen investasi untuk pengguna awam.
@@ -543,6 +544,16 @@ export default function RecommendationCard({
             monthlyContribution={monthlyContribution}
             annualReturn={annualReturn}
             composition={composition}
+          />
+        )}
+
+      {typeof recommendation.weightedHorizonMonths === "number" &&
+        recommendation.weightedHorizonMonths > 0 && (
+          <MarkowitzCompareCard
+            riskProfile={riskProfile}
+            horizonMonths={recommendation.weightedHorizonMonths}
+            ruleComposition={composition}
+            ruleAnnualReturn={annualReturn}
           />
         )}
 

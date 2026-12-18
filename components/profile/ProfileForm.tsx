@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Wallet, TrendingDown, PiggyBank, Loader2, CheckCircle2, Info } from "lucide-react";
+import { Wallet, TrendingDown, PiggyBank, Loader2, CheckCircle2, Info, Sparkles } from "lucide-react";
 import { formatThousands, parseThousands } from "@/lib/format/rupiahInput";
+import type { ParsedExpensesResult } from "@/lib/ml/types";
 
 /** Field yang dikelola form beserta metadata tampilannya. */
 type FieldKey = "income" | "expense" | "currentSavings";
@@ -69,6 +70,60 @@ export default function ProfileForm() {
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [nlpNote, setNlpNote] = useState("");
+  const [nlpLoading, setNlpLoading] = useState(false);
+  const [nlpError, setNlpError] = useState<string | null>(null);
+  const [nlpParsed, setNlpParsed] = useState<ParsedExpensesResult | null>(null);
+
+  async function handleParseNote() {
+    const trimmed = nlpNote.trim();
+    if (!trimmed || nlpLoading) return;
+    setNlpLoading(true);
+    setNlpError(null);
+    try {
+      const res = await fetch("/api/ml/parse-expenses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: trimmed }),
+      });
+      if (!res.ok) {
+        let msg = "Gagal menganalisis catatan.";
+        try {
+          const data = await res.json();
+          if (data?.error) msg = data.error;
+        } catch {
+          /* abaikan */
+        }
+        setNlpError(msg);
+        return;
+      }
+      const data = (await res.json()) as ParsedExpensesResult;
+      setNlpParsed(data);
+    } catch {
+      setNlpError("Gagal terhubung ke layanan NLP.");
+    } finally {
+      setNlpLoading(false);
+    }
+  }
+
+  function handleApplyNlp() {
+    if (!nlpParsed) return;
+    setValues((prev) => ({
+      income:
+        nlpParsed.suggestedIncome > 0
+          ? formatThousands(String(nlpParsed.suggestedIncome))
+          : prev.income,
+      expense:
+        nlpParsed.suggestedExpense > 0
+          ? formatThousands(String(nlpParsed.suggestedExpense))
+          : prev.expense,
+      currentSavings:
+        nlpParsed.suggestedSavings > 0
+          ? formatThousands(String(nlpParsed.suggestedSavings))
+          : prev.currentSavings,
+    }));
+    setErrors({});
+  }
 
   function updateField(key: FieldKey, value: string) {
     // Simpan nilai yang sudah bergrup ribuan agar tampil live saat mengetik.
@@ -137,6 +192,57 @@ export default function ProfileForm() {
       noValidate
       className="flex flex-col gap-5 rounded-[28px] bg-[var(--gallery-white)] p-6 shadow-none sm:p-7"
     >
+      {/* Smart Input NLP Pengeluaran Bahasa Indonesia */}
+      <div className="flex flex-col gap-3 rounded-[20px] bg-[var(--studio-mist)] p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ink)]">
+            <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-link)]" />
+            Isi cepat dari catatan Bahasa Indonesia (NLP)
+          </span>
+        </div>
+        <textarea
+          rows={2}
+          value={nlpNote}
+          onChange={(e) => setNlpNote(e.target.value)}
+          placeholder="Contoh: gaji 15jt, cicilan KPR 4.2jt, makan 2.5jt, pajak motor 600rb/tahun, tabungan 30jt"
+          aria-label="Catatan keuangan Bahasa Indonesia"
+          className="w-full rounded-[14px] border border-[var(--field-border)] bg-[var(--gallery-white)] px-3.5 py-2.5 text-base text-[var(--ink)] placeholder:text-[var(--slate)]"
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleParseNote}
+            disabled={nlpLoading || nlpNote.trim().length < 2}
+            className="ui-secondary-action"
+          >
+            {nlpLoading ? "Menganalisis..." : "Analisis catatan"}
+          </button>
+          {nlpParsed && nlpParsed.items.length > 0 && (
+            <button
+              type="button"
+              onClick={handleApplyNlp}
+              className="ui-primary-action"
+            >
+              Terapkan ke form
+            </button>
+          )}
+        </div>
+        {nlpError && <p className="text-xs text-[var(--danger-fg)]">{nlpError}</p>}
+        {nlpParsed && nlpParsed.items.length > 0 && (
+          <ul className="flex flex-wrap gap-1.5 text-[11px]">
+            {nlpParsed.items.map((item, idx) => (
+              <li
+                key={`${item.raw}-${idx}`}
+                className="rounded-full border border-[var(--hairline)] bg-[var(--gallery-white)] px-2.5 py-1 text-[var(--ink)]"
+              >
+                {item.label}: <span className="font-semibold">{item.category}</span>
+                {item.isAnnual ? " (÷12)" : ""}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {FIELDS.map(({ key, label, hint, icon: Icon, note }) => {
         const error = errors[key];
         // Pratinjau kini cukup mencerminkan nilai bergrup yang sedang diketik.
