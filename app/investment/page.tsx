@@ -1,7 +1,9 @@
-import { LineChart } from "lucide-react";
 import ProfileGate from "@/components/profile/ProfileGate";
 import InvestmentWizard from "@/components/investment/InvestmentWizard";
-import PageBackNav from "@/components/PageBackNav";
+import WorkspaceShell from "@/components/ui/WorkspaceShell";
+import { getCurrentUserId, isAdmin } from "@/lib/auth/session";
+import { isPro } from "@/lib/billing/plan";
+import { prisma } from "@/lib/db";
 
 // Dilindungi Profile_Gate yang melakukan query DB (Prisma) saat request.
 // Paksa render dinamis agar `next build` tidak melakukan query DB saat
@@ -20,34 +22,28 @@ export const metadata = {
  * `/profile`. Logika alur (Goal → Survei → Rekomendasi) berada di komponen
  * client `InvestmentWizard`.
  */
-export default function InvestmentPage() {
+export default async function InvestmentPage() {
+  const userId = await getCurrentUserId();
+  const user = userId
+    ? await prisma.user.findUnique({ where: { id: userId } })
+    : null;
+  const pro = isPro(user?.plan);
+  const admin = isAdmin(user?.username);
+
   return (
     <ProfileGate>
-      <div className="min-h-dvh bg-background">
-        <div className="mx-auto w-full max-w-xl px-4 py-10 sm:py-14">
-          <PageBackNav />
-
-          <div className="mb-6 flex flex-col gap-3">
-            <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-[var(--accent)]">
-              <LineChart className="h-3.5 w-3.5" />
-              Perencanaan investasi
-            </span>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-              Rencanakan Investasi Anda
-            </h1>
-            <p className="text-[0.9375rem] leading-relaxed text-muted">
-              Tetapkan tujuan finansial, isi survei profil risiko singkat, lalu
-              dapatkan rekomendasi alokasi beserta perkiraan kontribusi bulanan.
-            </p>
-          </div>
-
+      <WorkspaceShell
+        activePath="/investment"
+        width="standard"
+        pro={pro}
+        admin={admin}
+        title="Perencanaan Investasi"
+        description="Tetapkan tujuan finansial, isi survei profil risiko singkat, lalu dapatkan rekomendasi alokasi beserta perkiraan kontribusi bulanan."
+      >
+        <div className="rounded-[28px] bg-[var(--gallery-white)] p-5 sm:p-7">
           <InvestmentWizard />
-
-          <p className="mt-4 text-center text-xs text-muted">
-            Simulasi edukatif, bukan nasihat keuangan tersertifikasi.
-          </p>
         </div>
-      </div>
+      </WorkspaceShell>
     </ProfileGate>
   );
 }

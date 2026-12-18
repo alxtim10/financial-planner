@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Check, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { prisma } from "@/lib/db";
-import PageBackNav from "@/components/PageBackNav";
-import { getCurrentUserId } from "@/lib/auth/session";
+import WorkspaceShell from "@/components/ui/WorkspaceShell";
+import { getCurrentUserId, isAdmin } from "@/lib/auth/session";
 import { isPro, chatDailyLimit, PRO_FEATURES } from "@/lib/billing/plan";
 import { priceTiers } from "@/lib/billing/pricing";
 import UpgradeButton from "@/components/billing/UpgradeButton";
@@ -27,54 +27,52 @@ export default async function UpgradePage() {
 
   const user = await prisma.user.findUnique({ where: { id: userId } });
   const pro = isPro(user?.plan);
+  const admin = isAdmin(user?.username);
   const freeLimit = chatDailyLimit("free");
   const proLimit = chatDailyLimit("pro");
   const tiers = priceTiers();
 
   return (
-    <div className="min-h-dvh bg-background">
-      <div className="mx-auto w-full max-w-xl px-4 py-10 sm:py-14">
-        <PageBackNav />
-
-        <header className="mb-6 flex flex-col gap-3">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-[var(--accent)]">
-            <Sparkles className="h-3.5 w-3.5" />
-            Tabungin Pro
-          </span>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            {pro ? "Kamu sudah di paket Pro" : "Buka fitur lanjutan dengan Pro"}
-          </h1>
-          <p className="text-[0.9375rem] leading-relaxed text-muted">
-            {pro
-              ? "Terima kasih! Semua fitur lanjutan sudah aktif untuk akunmu."
-              : "Dapatkan kuota chat AI lebih besar dan proyeksi investasi yang lebih rinci untuk perencanaan yang lebih matang."}
-          </p>
-        </header>
-
-        <section className="mb-6 flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_20px_rgba(0,0,0,0.04)] sm:p-6">
-          <h2 className="text-base font-semibold text-foreground">Yang kamu dapat</h2>
+    <WorkspaceShell
+      activePath="/upgrade"
+      width="standard"
+      pro={pro}
+      admin={admin}
+      title={pro ? "Kamu sudah di paket Pro" : "Buka fitur lanjutan dengan Pro"}
+      description={
+        pro
+          ? "Terima kasih! Semua fitur lanjutan sudah aktif untuk akunmu."
+          : "Dapatkan kuota chat AI lebih besar dan proyeksi investasi yang lebih rinci untuk perencanaan yang lebih matang."
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <section className="flex flex-col gap-4 rounded-[28px] bg-[var(--gallery-white)] p-6 sm:p-7">
+          <h2 className="text-base font-semibold text-[var(--ink)]">Yang kamu dapat</h2>
           <ul className="flex flex-col gap-2.5">
             {PRO_FEATURES.map((feature) => (
               <li key={feature} className="flex items-start gap-2.5">
-                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-soft text-[var(--accent)]">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] text-[var(--accent-link)]"
+                >
                   <Check className="h-3.5 w-3.5" />
                 </span>
-                <span className="text-sm leading-relaxed text-foreground">{feature}</span>
+                <span className="text-sm leading-relaxed text-[var(--ink)]">{feature}</span>
               </li>
             ))}
           </ul>
 
           {/* Perbandingan kuota konkret */}
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            <div className="rounded-xl border border-border bg-background px-3.5 py-3">
-              <div className="text-xs text-muted">Chat harian — Free</div>
-              <div className="text-lg font-semibold tabular-nums text-foreground">
+          <div className="grid grid-cols-1 gap-3 pt-1 sm:grid-cols-2">
+            <div className="rounded-[18px] bg-[var(--studio-mist)] px-4 py-3.5">
+              <div className="text-xs text-[var(--slate)]">Chat harian — Free</div>
+              <div className="mt-1 text-lg font-semibold tabular-nums text-[var(--ink)]">
                 {freeLimit.toLocaleString("id-ID")}
               </div>
             </div>
-            <div className="rounded-xl border border-[var(--accent)]/40 bg-accent-soft px-3.5 py-3">
-              <div className="text-xs text-[var(--accent)]">Chat harian — Pro</div>
-              <div className="text-lg font-semibold tabular-nums text-[var(--accent)]">
+            <div className="rounded-[18px] border border-[var(--info-border)] bg-[var(--accent-soft)] px-4 py-3.5">
+              <div className="text-xs font-medium text-[var(--info-fg)]">Chat harian — Pro</div>
+              <div className="mt-1 text-lg font-semibold tabular-nums text-[var(--accent-link)]">
                 {proLimit.toLocaleString("id-ID")}
               </div>
             </div>
@@ -82,26 +80,21 @@ export default async function UpgradePage() {
         </section>
 
         {/* Tier harga (uji minat; ilustratif) */}
-        <section className="mb-6">
-          <h2 className="mb-3 text-base font-semibold text-foreground">Pilihan paket</h2>
+        <section className="rounded-[28px] bg-[var(--gallery-white)] p-6 sm:p-7">
+          <h2 className="mb-4 text-base font-semibold text-[var(--ink)]">Pilihan paket</h2>
           <PricingCards tiers={tiers} currentPlan={pro ? "pro" : "free"} />
         </section>
 
-        {pro ? (
-          <Link
-            href="/investment"
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-[0.9375rem] font-medium text-white transition-all duration-200 hover:brightness-110"
-          >
-            Coba proyeksi detail di Investasi
-          </Link>
-        ) : (
-          <UpgradeButton />
-        )}
-
-        <p className="mt-4 text-center text-xs text-muted">
-          Simulasi edukatif, bukan nasihat keuangan tersertifikasi.
-        </p>
+        <div className="rounded-[28px] bg-[var(--gallery-white)] p-6">
+          {pro ? (
+            <Link href="/investment" className="ui-primary-action w-full">
+              Coba proyeksi detail di Investasi
+            </Link>
+          ) : (
+            <UpgradeButton />
+          )}
+        </div>
       </div>
-    </div>
+    </WorkspaceShell>
   );
 }

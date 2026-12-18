@@ -1,10 +1,19 @@
 import { render, screen } from "@testing-library/react";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import PageShell from "@/components/ui/PageShell";
 import PageHeader from "@/components/ui/PageHeader";
 import SectionSurface from "@/components/ui/SectionSurface";
 import StatusNotice from "@/components/ui/StatusNotice";
+import WorkspaceShell from "@/components/ui/WorkspaceShell";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({
+    refresh: vi.fn(),
+    push: vi.fn(),
+    back: vi.fn(),
+  }),
+}));
 
 describe("primitive UI bersama", () => {
   it("merender PageShell sesuai varian lebar dan tone", () => {
@@ -81,5 +90,48 @@ describe("primitive UI bersama", () => {
     const alertBox = screen.getByRole("alert");
     expect(alertBox).toHaveAttribute("aria-live", "assertive");
     expect(alertBox).toHaveClass("ui-status-danger");
+  });
+
+  it("merender WorkspaceShell dengan sidebar aktif, strip mobile, dan kontrol akun", () => {
+    render(
+      <WorkspaceShell
+        activePath="/investment"
+        pro={true}
+        admin={true}
+        title="Perencanaan Investasi"
+        description="Deskripsi uji ruang kerja."
+      >
+        <div>Konten ruang kerja</div>
+      </WorkspaceShell>,
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Perencanaan Investasi" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Deskripsi uji ruang kerja.")).toBeInTheDocument();
+    expect(screen.getByText("Konten ruang kerja")).toBeInTheDocument();
+    expect(screen.getAllByText("Pro").length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole("link", { name: "Analitik Funnel" })).toBeInTheDocument();
+
+    const activeLinks = screen.getAllByRole("link", { current: "page" });
+    expect(activeLinks.length).toBe(2);
+    for (const link of activeLinks) {
+      expect(link).toHaveAttribute("href", "/investment");
+    }
+  });
+
+  it("menyembunyikan kontrol akun di WorkspaceShell saat showAccountControls=false", () => {
+    render(
+      <WorkspaceShell
+        activePath="/consultants"
+        showAccountControls={false}
+        title="Konsultan Keuangan"
+      >
+        <div>Daftar konsultan</div>
+      </WorkspaceShell>,
+    );
+
+    expect(screen.queryByRole("button", { name: /Keluar/i })).toBeNull();
+    expect(screen.queryByText(/Upgrade/i)).toBeNull();
   });
 });

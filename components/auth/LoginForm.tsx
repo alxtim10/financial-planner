@@ -55,16 +55,14 @@ export default function LoginForm() {
     <form
       onSubmit={onSubmit}
       noValidate
-      className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5 shadow-[0_2px_20px_rgba(0,0,0,0.04)] sm:p-6"
+      className="flex flex-col gap-5 rounded-[28px] bg-[var(--gallery-white)] p-6 shadow-none sm:p-8"
     >
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="username" className="text-sm font-medium text-foreground">
+        <label htmlFor="username" className="text-sm font-medium text-[var(--ink)]">
           Username
         </label>
-        <div className="flex items-center gap-2.5 rounded-xl border border-border bg-background px-3 py-2.5 transition-shadow focus-within:border-[var(--accent)]/50 focus-within:shadow-[0_2px_16px_rgba(0,180,216,0.12)]">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-            <User className="h-4 w-4" />
-          </span>
+        <div className="flex min-h-[44px] items-center gap-2.5 rounded-[16px] border border-[var(--field-border)] bg-[var(--gallery-white)] px-3.5 transition-colors focus-within:border-[var(--focus-ring)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)]/20">
+          <User aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--slate)]" />
           <input
             id="username"
             name="username"
@@ -76,19 +74,17 @@ export default function LoginForm() {
               if (error) setError(null);
             }}
             placeholder="demo"
-            className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-foreground placeholder:text-muted focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-[var(--ink)] placeholder:text-[var(--slate)] focus:outline-none focus-visible:outline-none"
           />
         </div>
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="password" className="text-sm font-medium text-foreground">
+        <label htmlFor="password" className="text-sm font-medium text-[var(--ink)]">
           Password
         </label>
-        <div className="flex items-center gap-2.5 rounded-xl border border-border bg-background px-3 py-2.5 transition-shadow focus-within:border-[var(--accent)]/50 focus-within:shadow-[0_2px_16px_rgba(0,180,216,0.12)]">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent-soft text-[var(--accent)]">
-            <Lock className="h-4 w-4" />
-          </span>
+        <div className="flex min-h-[44px] items-center gap-2.5 rounded-[16px] border border-[var(--field-border)] bg-[var(--gallery-white)] px-3.5 transition-colors focus-within:border-[var(--focus-ring)] focus-within:ring-2 focus-within:ring-[var(--focus-ring)]/20">
+          <Lock aria-hidden="true" className="h-4 w-4 shrink-0 text-[var(--slate)]" />
           <input
             id="password"
             name="password"
@@ -100,16 +96,13 @@ export default function LoginForm() {
               if (error) setError(null);
             }}
             placeholder="••••••••"
-            className="min-w-0 flex-1 bg-transparent text-[0.9375rem] text-foreground placeholder:text-muted focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base text-[var(--ink)] placeholder:text-[var(--slate)] focus:outline-none focus-visible:outline-none"
           />
         </div>
       </div>
 
       {error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-600"
-        >
+        <p role="alert" className="ui-status-danger">
           {error}
         </p>
       )}
@@ -117,16 +110,16 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={submitting}
-        className="flex h-11 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-[0.9375rem] font-medium text-white transition-all duration-200 hover:brightness-110 disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
+        className="ui-primary-action w-full"
       >
         {submitting ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
             Masuk...
           </>
         ) : (
           <>
-            <LogIn className="h-4 w-4" />
+            <LogIn aria-hidden="true" className="h-4 w-4" />
             Masuk
           </>
         )}

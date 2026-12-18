@@ -47,31 +47,31 @@ export default function UpgradeButton() {
         type="button"
         onClick={onUpgrade}
         disabled={loading || done}
-        className="flex h-12 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-[0.9375rem] font-medium text-white transition-all duration-200 hover:brightness-110 disabled:cursor-not-allowed disabled:bg-border disabled:text-muted"
+        className="ui-primary-action w-full"
       >
         {done ? (
           <>
-            <CheckCircle2 className="h-4 w-4" />
+            <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
             Kamu sekarang Pro
           </>
         ) : loading ? (
           <>
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
             Memproses...
           </>
         ) : (
           <>
-            <Sparkles className="h-4 w-4" />
+            <Sparkles aria-hidden="true" className="h-4 w-4" />
             Upgrade ke Pro
           </>
         )}
       </button>
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-[var(--danger-fg)]">
           {error}
         </p>
       )}
-      <p className="text-center text-xs text-muted">
+      <p className="text-center text-xs text-[var(--slate)]">
         Demo: upgrade langsung aktif tanpa pembayaran.
       </p>
     </div>

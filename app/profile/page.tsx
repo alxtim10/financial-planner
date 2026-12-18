@@ -1,10 +1,11 @@
-import { ShieldCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 import ProfileForm from "@/components/profile/ProfileForm";
-import PageBackNav from "@/components/PageBackNav";
 import EmergencyFundCard from "@/components/profile/EmergencyFundCard";
+import WorkspaceShell from "@/components/ui/WorkspaceShell";
 import { getLatestProfile } from "@/lib/profileGate";
-import { getCurrentUserId } from "@/lib/auth/session";
+import { getCurrentUserId, isAdmin } from "@/lib/auth/session";
+import { isPro } from "@/lib/billing/plan";
+import { prisma } from "@/lib/db";
 
 // Halaman ini membaca Financial_Profile dari DB (Prisma) saat request untuk
 // menampilkan indikator dana darurat; paksa render dinamis.
@@ -25,41 +26,42 @@ export default async function ProfilePage() {
   const userId = await getCurrentUserId();
   if (!userId) redirect("/login");
 
-  const profile = await getLatestProfile(userId);
+  const [profile, user] = await Promise.all([
+    getLatestProfile(userId),
+    prisma.user.findUnique({ where: { id: userId } }),
+  ]);
+  const pro = isPro(user?.plan);
+  const admin = isAdmin(user?.username);
 
   return (
-    <div className="min-h-dvh bg-background">
-      <div className="mx-auto w-full max-w-xl px-4 py-10 sm:py-14">
-        <PageBackNav />
-
-        <div className="mb-6 flex flex-col gap-3">
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-[var(--accent)]">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Langkah wajib
-          </span>
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Profil Finansial
-          </h1>
-          <p className="text-[0.9375rem] leading-relaxed text-muted">
-            Isi kondisi keuangan dasar Anda terlebih dahulu. Data ini menjadi
-            dasar rekomendasi investasi dan wajib diisi sebelum melanjutkan ke
-            tahap perencanaan investasi.
-          </p>
+    <WorkspaceShell
+      activePath="/profile"
+      width="wide"
+      pro={pro}
+      admin={admin}
+      title="Profil Finansial"
+      description="Isi kondisi keuangan dasar Anda terlebih dahulu. Data ini menjadi dasar rekomendasi investasi dan wajib diisi sebelum melanjutkan ke perencanaan."
+    >
+      <div
+        className={`grid grid-cols-1 items-start gap-5 ${
+          profile ? "xl:grid-cols-12" : "max-w-[704px]"
+        }`}
+      >
+        <div className={profile ? "xl:col-span-7" : ""}>
+          <ProfileForm />
         </div>
 
         {profile && (
-          <EmergencyFundCard
-            currentSavings={profile.currentSavings}
-            expense={profile.expense}
-          />
+          <div className="xl:col-span-5">
+            <EmergencyFundCard
+              currentSavings={profile.currentSavings}
+              expense={profile.expense}
+              surface="white"
+              className=""
+            />
+          </div>
         )}
-
-        <ProfileForm />
-
-        <p className="mt-4 text-center text-xs text-muted">
-          Simulasi edukatif, bukan nasihat keuangan tersertifikasi.
-        </p>
       </div>
-    </div>
+    </WorkspaceShell>
   );
 }
