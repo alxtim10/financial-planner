@@ -1,6 +1,8 @@
 # Dokumentasi Financial Planner
 
-> **Dokumen otoritatif arah produk.** File ini adalah sumber kebenaran utama untuk arah produk Financial Planner saat ini. Dokumen lama (`PRD.md`, `DESIGN.md`, `REQUIREMENTS.md`, `TASKS.md`) mendeskripsikan **fitur chatbot pelengkap** dari fase PoC dan tetap valid untuk bagian tersebut, tetapi tidak lagi merepresentasikan arah keseluruhan produk.
+> **Dokumentasi terpadu versi ringkas & mutakhir:** Kumpulan gambaran menyeluruh aplikasi (termasuk pembaruan layout workspace semi-CMS, multi-tujuan, dan partner placement) telah disatukan di [`docs/README.md`](./docs/README.md).
+>
+> **Dokumen otoritatif arah produk.** File ini adalah sumber kebenaran historis dan detail keputusan arah produk Financial Planner. Dokumen lama (`PRD.md`, `DESIGN.md`, `REQUIREMENTS.md`, `TASKS.md`) mendeskripsikan **fitur chatbot pelengkap** dari fase PoC dan tetap valid untuk bagian tersebut, tetapi tidak lagi merepresentasikan arah keseluruhan produk.
 
 ---
 

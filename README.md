@@ -2,22 +2,22 @@
 
 Aplikasi web perencanaan keuangan personal yang terstruktur (Next.js App Router). Pengguna dibimbing dari kondisi keuangan mereka menuju rekomendasi alokasi investasi dan rencana anggaran yang konkret. Chatbot AI (Gemini) hadir sebagai fitur pelengkap berupa panel drawer di semua halaman.
 
-> Dokumen arah produk yang otoritatif ada di [`dokumentasi.md`](./dokumentasi.md). File `PRD.md`, `DESIGN.md`, `REQUIREMENTS.md`, dan `TASKS.md` mendeskripsikan fitur chatbot dari fase PoC dan tetap valid untuk bagian itu saja.
+> **Pusat dokumentasi terpadu:** Lihat [`docs/README.md`](./docs/README.md) ([Produk & Alur](./docs/01-produk-dan-alur.md) · [Arsitektur & API](./docs/02-arsitektur-dan-api.md) · [Mesin Perhitungan & AI](./docs/03-mesin-perhitungan.md) · [Sistem Desain UI](./docs/04-sistem-desain-ui.md)). Rincian historis dan catatan arah produk juga tersedia di [`dokumentasi.md`](./dokumentasi.md), sedangkan `PRD.md`, `DESIGN.md`, `REQUIREMENTS.md`, dan `TASKS.md` adalah arsip chatbot fase PoC.
 
 ## Fitur
 
 - **Login (auth demo)** — username + password. Password di-hash (scrypt), session via JWT di cookie HTTP-only. Semua data ter-isolasi per pengguna (`userId` diambil dari session). Akun dibuat lewat seed (default `demo` / `demo1234`); belum ada registrasi mandiri.
 - **Profil Finansial** — gate wajib: pemasukan bulanan, pengeluaran bulanan, dan tabungan saat ini. Tanpa profil ini, cakupan Investasi & Planner terkunci.
-- **Tujuan Aktif (Active Goal)** — satu tujuan keuangan tersentralisasi (nama opsional + nominal target + jangka waktu **dalam bulan**), dikelola dari dashboard, dan dipakai bersama oleh Investasi & Planner. Tujuan aktif = baris `Goal` terbaru ("latest wins").
+- **Multi-Tujuan (Goals)** — kelola beberapa tujuan keuangan sekaligus (nama opsional + nominal target + jangka waktu **dalam bulan**) dari dashboard, lalu pilih satu, beberapa, atau semuanya di Investasi & Planner (agregasi opsi A).
 - **Cakupan Investasi** — dari tujuan + profil risiko (survei singkat) → rekomendasi alokasi berbasis aturan (matriks Horizon × Profil Risiko) + kontribusi bulanan (Future Value of Annuity). Angka bersifat deterministik, bukan hasil LLM.
 - **Cakupan Planner (goal-driven)** — masukkan pemasukan + tujuan + jangka waktu → sistem menghitung berapa yang harus ditabung tiap bulan, lalu memecah kebutuhan/keinginan; persentase adalah **output**, bukan input. Ada peringatan kelayakan (feasibility) saat target terlalu berat.
 - **AI Action Plan (structured output)** — dari hasil Planner, pengguna dapat meminta langkah 30/90/365 hari. Server menghitung ulang angka melalui calculation engine; Gemini hanya menyusun narasi JSON terstruktur yang divalidasi runtime, lengkap dengan grounding facts dan disclaimer.
 - **Chatbot pelengkap** — konsultasi naratif berbasis Gemini (streaming) via drawer geser dari kanan, tersedia di semua halaman. Wajib login + dibatasi kuota harian per pengguna (`CHAT_DAILY_LIMIT`, default 30) → `429` bila habis.
 - **Analitik funnel** — event `profile_completed` / `goal_set` / `recommendation_generated` / `budget_computed` / `consultant_contact_clicked` / `chat_opened` / `upgrade_clicked` dicatat per pengguna (server-side di route + klien via `POST /api/events`) untuk mengukur konversi. Dashboard pemilik produk di `/admin/analytics` (agregasi lintas pengguna; gate `ADMIN_USERNAME`).
 - **Entitlement free/pro** — `User.plan` (`free`/`pro`). Pro membuka kuota chat lebih besar (`CHAT_DAILY_LIMIT_PRO`) & proyeksi investasi detail per instrumen. Halaman `/upgrade` menampilkan tier harga ilustratif (uji minat) + tombol upgrade (demo: `POST /api/billing/upgrade` langsung set `pro`, tanpa pembayaran — ganti dengan payment gateway di produksi).
-- **Marketplace konsultan (lead capture)** — direktori konsultan statis + form "Minta konsultasi" yang menyimpan lead (`POST /api/bookings`, wajib login) dengan opsi menyertakan ringkasan keuangan atas izin; tombol "Hubungi" eksternal tetap ada.
+- **Marketplace konsultan & partner placement** — direktori konsultan statis + form "Minta konsultasi" yang menyimpan lead (`POST /api/bookings`, wajib login) dengan opsi menyertakan ringkasan keuangan atas izin; ditambah halaman `/partners` sebagai placement kontekstual yang terpisah tegas dari perhitungan alokasi.
 
-Investasi & Planner **memprefill** target/jangka waktu dari Tujuan Aktif; pengguna boleh menimpa nilai sebagai skenario satu kali tanpa mengubah tujuan tersimpan.
+Investasi & Planner **memprefill** daftar tujuan pengguna; pengguna boleh memilih sebagian atau mengubah skenario secara satu kali tanpa mengubah tujuan tersimpan.
 
 ## Stack Teknologi
 
