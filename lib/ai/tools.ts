@@ -11,6 +11,7 @@ import {
   calculateMonthlyContribution,
   projectInvestment,
 } from "@/lib/investment/projection";
+import { runMonteCarloSimulation } from "@/lib/investment/monteCarlo";
 import { computeGoalBudget } from "@/lib/planner/goalBudget";
 import { computeTradeOffs } from "@/lib/planner/tradeoffs";
 import type { RiskProfile } from "@/types/finance";
@@ -18,7 +19,8 @@ import type { RiskProfile } from "@/types/finance";
 export type FinancialToolName =
   | "simulate_investment_goal"
   | "simulate_budget_plan"
-  | "evaluate_emergency_fund";
+  | "evaluate_emergency_fund"
+  | "run_monte_carlo_simulation";
 
 export type ToolExecutionResult =
   | { ok: true; name: FinancialToolName; data: Record<string, unknown> }
@@ -107,6 +109,41 @@ export const CHAT_TOOL_DECLARATIONS: FunctionDeclaration[] = [
       properties: {
         currentSavings: { type: "number", description: "Tabungan likuid saat ini (>= 0)." },
         monthlyExpense: { type: "number", description: "Pengeluaran bulanan (>= 0)." },
+      },
+    },
+  },
+  {
+    name: "run_monte_carlo_simulation",
+    description:
+      "Jalankan simulasi stokastik Monte Carlo (1.000 jalur pasar) untuk menghitung peluang tercapainya target investasi beserta skenario P10 (pesimis), P50 (median), dan P90 (optimis).",
+    parametersJsonSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: [
+        "targetAmount",
+        "horizonMonths",
+        "currentSavings",
+        "monthlyContribution",
+        "riskProfile",
+      ],
+      properties: {
+        targetAmount: { type: "number", description: "Target dana dalam Rupiah (> 0)." },
+        horizonMonths: {
+          type: "integer",
+          description: "Jangka waktu dalam bulan (bilangan bulat > 0).",
+        },
+        currentSavings: { type: "number", description: "Tabungan awal (>= 0)." },
+        monthlyContribution: { type: "number", description: "Setoran bulanan (>= 0)." },
+        riskProfile: {
+          type: "string",
+          enum: [...VALID_RISK_PROFILES],
+          description: "Profil risiko portofolio.",
+        },
+        selectedInstruments: {
+          type: "array",
+          items: { type: "string", enum: [...INSTRUMENT_CATEGORIES] },
+          description: "Opsional: kategori instrumen pilihan.",
+        },
       },
     },
   },
@@ -291,6 +328,66 @@ export function executeFinancialTool(
           targetAmount: Math.round(analysis.targetAmount),
           shortfallAmount: Math.round(analysis.shortfallAmount),
           advisoryMessage: analysis.advisoryMessage,
+        },
+      };
+    }
+
+    if (name === "run_monte_carlo_simulation") {
+      const {
+        targetAmount,
+        horizonMonths,
+        currentSavings,
+        monthlyContribution,
+        riskProfile,
+        selectedInstruments,
+      } = args;
+
+      if (!isFinitePositive(targetAmount)) {
+        return { ok: false, name, error: "targetAmount harus angka > 0." };
+      }
+      if (!isPositiveInt(horizonMonths)) {
+        return { ok: false, name, error: "horizonMonths harus bilangan bulat > 0." };
+      }
+      if (!isFiniteNonNegative(currentSavings)) {
+        return { ok: false, name, error: "currentSavings harus angka >= 0." };
+      }
+      if (!isFiniteNonNegative(monthlyContribution)) {
+        return { ok: false, name, error: "monthlyContribution harus angka >= 0." };
+      }
+      if (
+        typeof riskProfile !== "string" ||
+        !(VALID_RISK_PROFILES as readonly string[]).includes(riskProfile)
+      ) {
+        return {
+          ok: false,
+          name,
+          error: "riskProfile harus Konservatif, Moderat, atau Agresif.",
+        };
+      }
+
+      const preferred: InstrumentCategory[] = Array.isArray(selectedInstruments)
+        ? selectedInstruments.filter((x): x is InstrumentCategory => isInstrumentCategory(x))
+        : [];
+      const baseAllocation = getAllocation(horizonMonths, riskProfile as RiskProfile);
+      const allocation = applyInstrumentPreference(baseAllocation, preferred);
+
+      const mc = runMonteCarloSimulation({
+        presentValue: currentSavings,
+        monthlyContribution,
+        targetAmount,
+        horizonMonths,
+        annualReturn: allocation.annualReturn,
+        composition: allocation.composition,
+      });
+
+      return {
+        ok: true,
+        name,
+        data: {
+          iterations: mc.iterations,
+          successProbabilityPercent: Math.round(mc.successProbability * 100),
+          portfolioVolatilityPercent: Number((mc.portfolioVolatility * 100).toFixed(1)),
+          percentiles: mc.percentiles,
         },
       };
     }

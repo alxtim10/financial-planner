@@ -7,6 +7,7 @@ describe("deterministic AI financial tools", () => {
       "simulate_investment_goal",
       "simulate_budget_plan",
       "evaluate_emergency_fund",
+      "run_monte_carlo_simulation",
     ]);
   });
 
@@ -85,5 +86,21 @@ describe("deterministic AI financial tools", () => {
 
     const unknown = executeFinancialTool("predict_stock_price", {});
     expect(unknown.ok).toBe(false);
+  });
+
+  it("menjalankan run_monte_carlo_simulation untuk probabilitas pasar", () => {
+    const res = executeFinancialTool("run_monte_carlo_simulation", {
+      targetAmount: 100_000_000,
+      horizonMonths: 60,
+      currentSavings: 10_000_000,
+      monthlyContribution: 1_500_000,
+      riskProfile: "Moderat",
+    });
+
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.data.iterations).toBe(1000);
+    expect(res.data.successProbabilityPercent).toBeGreaterThan(50);
+    expect((res.data.percentiles as { p50: number }).p50).toBeGreaterThan(0);
   });
 });

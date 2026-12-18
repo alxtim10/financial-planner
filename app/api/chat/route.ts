@@ -20,7 +20,7 @@ const TOOL_USAGE_INSTRUCTION = `
 ## Alat Simulasi Deterministik (Wajib Dipakai untuk Angka)
 Jika pengguna menanyakan simulasi, perubahan target, jangka waktu, setoran bulanan, atau skenario "bagaimana jika":
 - JANGAN menghitung angka secara manual di teks.
-- Panggil fungsi tool yang tersedia (\`simulate_investment_goal\`, \`simulate_budget_plan\`, \`evaluate_emergency_fund\`).
+- Panggil fungsi tool yang tersedia (\`simulate_investment_goal\`, \`simulate_budget_plan\`, \`evaluate_emergency_fund\`, \`run_monte_carlo_simulation\`).
 - Gunakan angka hasil tool sebagai satu-satunya sumber kebenaran dalam penjelasan Anda.`;
 
 const apiKey = process.env.GEMINI_API_KEY;

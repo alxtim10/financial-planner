@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   BarChart3,
@@ -100,8 +101,15 @@ export default function WorkspaceShell({
         <div className="flex items-center justify-between gap-2 px-2">
           <Link
             href="/"
-            className="text-[18px] font-semibold tracking-[-0.015em] text-[var(--ink)]"
+            className="inline-flex items-center gap-2 text-[18px] font-semibold tracking-[-0.015em] text-[var(--ink)]"
           >
+            <Image
+              src="/logo-mark.png"
+              alt=""
+              width={28}
+              height={28}
+              className="h-7 w-7 shrink-0 object-contain"
+            />
             Tabungin
           </Link>
           {showAccountControls && pro && (
@@ -159,8 +167,15 @@ export default function WorkspaceShell({
           <div className="flex items-center gap-2">
             <Link
               href="/"
-              className="text-[18px] font-semibold tracking-[-0.015em] text-[var(--ink)]"
+              className="inline-flex items-center gap-2 text-[18px] font-semibold tracking-[-0.015em] text-[var(--ink)]"
             >
+              <Image
+                src="/logo-mark.png"
+                alt=""
+                width={26}
+                height={26}
+                className="h-6.5 w-6.5 shrink-0 object-contain"
+              />
               Tabungin
             </Link>
             {showAccountControls && pro && (

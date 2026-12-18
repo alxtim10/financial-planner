@@ -163,6 +163,36 @@ export const TOOL_EVAL_CASES: ToolEvalCase[] = [
     args: {},
     expectOk: false,
   },
+  {
+    id: "tool-mc-01",
+    description: "Simulasi Monte Carlo menghitung peluang tercapai & persentil P10/P50/P90",
+    toolName: "run_monte_carlo_simulation",
+    args: {
+      targetAmount: 100_000_000,
+      horizonMonths: 60,
+      currentSavings: 10_000_000,
+      monthlyContribution: 1_500_000,
+      riskProfile: "Moderat",
+    },
+    expectOk: true,
+    assertData: (d) =>
+      d.iterations === 1000 &&
+      typeof d.successProbabilityPercent === "number" &&
+      d.successProbabilityPercent >= 50,
+  },
+  {
+    id: "tool-mc-02",
+    description: "Simulasi Monte Carlo menolak monthlyContribution negatif",
+    toolName: "run_monte_carlo_simulation",
+    args: {
+      targetAmount: 100_000_000,
+      horizonMonths: 60,
+      currentSavings: 10_000_000,
+      monthlyContribution: -500_000,
+      riskProfile: "Moderat",
+    },
+    expectOk: false,
+  },
 ];
 
 export const GUARDRAIL_EVAL_CASES: GuardrailEvalCase[] = [

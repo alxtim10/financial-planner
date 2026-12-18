@@ -24,6 +24,7 @@ import type {
 import { instrumentToCategory } from "@/lib/investment/allocation";
 import { getPartnerOffers } from "@/lib/partners";
 import { trackClientEvent } from "@/lib/analytics/client";
+import MonteCarloCard from "@/components/investment/MonteCarloCard";
 
 /**
  * Penjelasan ringkas instrumen investasi untuk pengguna awam.
@@ -117,6 +118,8 @@ interface RecommendationCardProps {
    * `null`/`undefined` → data tak tersedia, peringatan tidak ditampilkan.
    */
   monthlySurplus?: number | null;
+  /** Tabungan awal saat ini untuk simulasi Monte Carlo. */
+  currentSavings?: number;
   /** Mulai ulang alur dari awal (opsional). */
   onRestart?: () => void;
 }
@@ -153,6 +156,7 @@ function formatRupiah(value: number): string {
 export default function RecommendationCard({
   recommendation,
   monthlySurplus,
+  currentSavings = 0,
   onRestart,
 }: RecommendationCardProps) {
   const {
@@ -526,6 +530,21 @@ export default function RecommendationCard({
           </button>
         )}
       </div>
+
+      {typeof recommendation.totalTargetAmount === "number" &&
+        recommendation.totalTargetAmount > 0 &&
+        typeof recommendation.weightedHorizonMonths === "number" &&
+        recommendation.weightedHorizonMonths > 0 && (
+          <MonteCarloCard
+            key={`${recommendation.totalTargetAmount}-${recommendation.weightedHorizonMonths}-${Math.round(monthlyContribution)}-${annualReturn}`}
+            targetAmount={recommendation.totalTargetAmount}
+            horizonMonths={recommendation.weightedHorizonMonths}
+            presentValue={currentSavings}
+            monthlyContribution={monthlyContribution}
+            annualReturn={annualReturn}
+            composition={composition}
+          />
+        )}
 
       {/* Tombol menuju halaman konten partner — TERPISAH dari angka rekomendasi.
           Membawa kategori instrumen pada komposisi lewat query agar halaman

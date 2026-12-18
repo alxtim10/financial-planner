@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { getCurrentUserId } from "@/lib/auth/session";
 import LoginForm from "@/components/auth/LoginForm";
@@ -21,9 +22,14 @@ export default async function LoginPage() {
     <div className="min-h-dvh bg-[var(--studio-mist)] text-[var(--ink)]">
       <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-4 py-10 pb-24">
         <header className="mb-6 flex flex-col gap-2">
-          <p className="text-sm font-semibold tracking-[-0.01em] text-[var(--ink)]">
-            Tabungin
-          </p>
+          <Image
+            src="/logo.png"
+            alt="Tabungin"
+            width={128}
+            height={128}
+            priority
+            className="mb-2 h-24 w-24 self-center object-contain sm:h-28 sm:w-28"
+          />
           <h1 className="text-[28px] font-semibold leading-tight tracking-[-0.02em] text-[var(--ink)]">
             Masuk ke Tabungin
           </h1>
